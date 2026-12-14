@@ -48,7 +48,7 @@ partial class Brightstep:Window {
  static Button Btn(Panel p,string s,Action click,string bg=ink,string fg="White",int size=16){
  var b=new Button{Content=new TextBlock{Text=s,TextWrapping=TextWrapping.Wrap},Padding=new Thickness(17,10,17,11),Margin=new Thickness(0,0,7,7),BorderThickness=new Thickness(0),Background=Paint(bg),Foreground=Paint(fg),FontSize=size,Cursor=System.Windows.Input.Cursors.Hand};
  if(night&&(bg==ink||bg==pink||bg=="White"))b.Foreground=Raw("#151625");
- StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
+ if(aero){b.Background=Crystal(fg=="White");b.Foreground=fg=="White"?Brushes.White:Raw("#093D53");} StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
  static void Safe(Action a){try{a();}catch(Exception e){MessageBox.Show(e.Message,"Brightstep");}}
  static TextBox Field(Panel p,string name,string value,int height=38){
  Label(p,name,15,Muted,16);
@@ -188,7 +188,7 @@ partial class Brightstep:Window {
  DockPanel surface;
  System.Windows.Controls.Primitives.UniformGrid ribbon;
  void ApplyTheme(){
- surface.Background=Backdrop();scroll.Background=aero?Raw("#C9ECFAFF"):style==5?Raw("#94120E29"):Brushes.Transparent;
+ surface.Background=Backdrop();scroll.Background=style==5?Raw("#94120E29"):Brushes.Transparent;
  FontFamily=new FontFamily(typefaces[style]);
  TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
  ribbon.Children.Clear();ribbon.Height=style==0?6:3;
@@ -203,7 +203,7 @@ partial class Brightstep:Window {
  border.SetValue(Border.CornerRadiusProperty,new CornerRadius(radius));
  {
  border.SetValue(Border.BorderThicknessProperty,new Thickness(style==4?2:1));
- border.SetValue(Border.BorderBrushProperty,style==4?Raw("#B2CEDB"):Brushes.Transparent);
+ border.SetValue(Border.BorderBrushProperty,aero?Raw("#F0FFFFFF"):style==4?Raw("#B2CEDB"):Brushes.Transparent);
  border.Name="shell";}
  var content=new FrameworkElementFactory(typeof(ContentPresenter));
  content.SetBinding(FrameworkElement.HorizontalAlignmentProperty,new System.Windows.Data.Binding("HorizontalContentAlignment"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
@@ -341,7 +341,7 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  int width=args.Length>2?int.Parse(args[2]):1050;int height=args.Length>3?int.Parse(args[3]):760;
  style=args.Length>5?int.Parse(args[5]):0;v.ApplyTheme();v.Adapt(width);
  if(args.Contains("empty"))v.db.courses.Clear();
- if(args.Contains("six")){foreach(var name in new[]{"Visual design","World history","Spanish","Ecology","Creative writing"}){var extra=Sample();extra.title=name;v.db.courses.Add(extra);}}
+ if(args.Contains("six")){foreach(var name in new[]{"Visual design","World history","Spanish","Ecology","Creative writing"}){var extra=Sample();extra.title=name;string[] topics={"Balance a layout","Trace a trade route","Introduce yourself","Map a food web","Write an opening line"};foreach(var item in extra.lessons)item.title=topics[v.db.courses.Count-1];v.db.courses.Add(extra);}}
  if(args.Contains("six")){for(int k=0;k<6;k++)for(int j=0;j<new[]{1,3,2,0,4,1}[k];j++)v.db.courses[k].lessons[j].done=true;v.LibraryView();}else if(args.Contains("focus"))v.FocusView();else v.Home();
  if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
  ((UIElement)v.Content).UpdateLayout();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(v.Content as Visual);
@@ -352,6 +352,8 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  new Application().Run(new Brightstep());}return 0;
  }catch(Exception e){if(args.Contains("--test"))File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"Brightstep");return 1;}}
 }
+
+
 
 
 

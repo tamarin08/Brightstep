@@ -43,7 +43,7 @@ partial class Brightstep {
  var choices=new UniformGrid{Columns=3,Margin=Gap(14)};
  stack.Children.Add(choices);
  choices.SizeChanged+=(o,e)=>choices.Columns=e.NewSize.Width<415?1:e.NewSize.Width<665?2:3;
- var details=new[]{"Colour & motion","Sky & glass","Paper & ink","Phosphor & code","Quiet channels","Dusk & starlight"};
+ var details=new[]{"Colour & motion","Water & glass","Paper & ink","Phosphor & code","Quiet channels","Dusk & starlight"};
  for(int i=0;i<names.Length;i++){
  int n=i;
  var btn=Btn(choices,"",()=>{Dismiss();Switch(n);},"#F6F6F8",ink);
@@ -67,7 +67,7 @@ partial class Brightstep {
  if(i==style&&!testing)btn.Loaded+=(o,e)=>btn.Focus();}
  }
  static Brush Artwork(int n){
- if(n==1||n==5)return Landscape(n,true,n);
+ if(n==1)return Water();if(n==5)return Landscape(n,true,n);
  var g=new DrawingGroup();using(var d=g.Open()){
  var bounds=new Rect(0,0,260,114);d.PushClip(new RectangleGeometry(bounds));
  d.DrawRectangle(Raw(new[]{"#FFFCF5","#FFFFFF","#E8DAC4","#0A1B12","#E7F1F7","#FFFFFF"}[n]),null,bounds);
@@ -95,4 +95,5 @@ partial class Brightstep {
  catch(Exception ex){status.Text="Unsaved   ·   "+ex.Message;}}
  static string Words(string s){int count=System.Text.RegularExpressions.Regex.Matches(s??"",@"\S+").Count;return count+(count==1?" word":" words");}
 }
+
 
