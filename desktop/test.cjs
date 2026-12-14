@@ -40,3 +40,13 @@ test('sharing is private and HTML is escaped',()=>{
  }
  assert.ok(documentFor(raw,'personal').content.includes('SECRET'))
 })
+
+test('archives survive command-line edits and backups',()=>{
+ const db=load(),rev=revision(db)
+ db.archive=[course({title:'Past',lessons:[{title:'Draft',notes:'kept',score:95}]})]
+ save(db,rev)
+ call('done',1,1)
+ assert.equal(load().archive[0].lessons[0].notes,'kept')
+ assert.equal(call('list').length,6)
+ assert.throws(()=>save({...load(),archive:[{}]},revision(load())))
+})

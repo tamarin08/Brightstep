@@ -93,3 +93,13 @@ section article,dialog article{overflow-wrap:anywhere}
 section article h3,dialog article h3{font-weight:600;font-size:1.22rem}
 dialog nav{margin:12px 0}
 @media(max-width:600px){body.album main{width:calc(100% - 14px);margin:7px auto;padding:14px}}
+
+dialog:has(#studio){width:min(1080px,96vw);max-height:94vh}
+#studio{display:grid;grid-template-columns:minmax(235px,30%) minmax(0,1fr);gap:32px}
+#studio>div{min-width:0}#studio button{font-size:14px;padding:8px 12px}
+#studio textarea{height:85px}#studio textarea[name=lines]{height:180px}
+#outline{position:relative;max-height:260px;overflow:auto;display:grid;gap:4px}
+#outline button{text-align:left;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#detail h3{margin-top:12px}
+.pair{display:flex;gap:12px}.pair label{margin-block:0}.pair input{max-width:100px}
+@media(max-width:740px){#studio{display:block}#outline{max-height:140px}}

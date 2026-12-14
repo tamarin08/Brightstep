@@ -66,7 +66,7 @@ function popup(title,html){
 function library(){
  const n=db.courses.length
  page('library',localStorage.theme==='terminal'?'~/courses':'My courses',
- `<nav>${n?btn('Continue →','home','primary'):''}${n<6?btn('＋ New course','new',n?'':'primary')+btn('Import','import')+btn('Try demo','demo'):''}${n?btn('Manage','manage'):''}</nav>
+ `<nav>${n?btn('Continue →','home','primary'):''}${n<6?btn('＋ New course','new',n?'':'primary')+btn('Import','import')+btn('Try demo','demo'):''}${n?btn('Manage','manage'):''}${db.archive?.length?btn('Archive ('+db.archive.length+')','archives'):''}${localStorage.studio?btn('Resume draft','resumeDraft'):''}</nav>
  ${n?`<p>${n} of 6 courses</p>`:'<article><h2>Start with one lesson.</h2><p>Create a course, paste an AI plan or explore the demo.</p></article>'}
  <div class="cards">${db.courses.map((x,i)=>`<button data-monogram="${esc(Array.from(x.title.trim())[0]?.toUpperCase())}" data-action="course:${i}" class="card ${i===db.current?'current':''}">
  <small>0${i+1} &nbsp; / &nbsp; ${count(x)} of ${x.lessons.length} complete</small><b>${esc(x.title)}</b>
@@ -116,14 +116,16 @@ function updateClock(){
 }
 function tasks(){
  popup('Across courses',field('Search activities, notes or work','query','')+
- '<nav><select aria-label="Time available" id="budget"><option value="1440">Any time</option><option value="5">5 min</option><option value="10">10 min</option><option value="20">20 min</option><option value="45">45 min</option></select><label><input id="all" type="checkbox"> Include done</label>'+
+ '<nav><select aria-label="Time available" id="budget"><option value="1440">Any time</option><option value="5">5 min</option><option value="10">10 min</option><option value="20">20 min</option><option value="45">45 min</option></select><label><input id="single" checked> One per course</label><label><input type="checkbox" id="all" type="checkbox"> Include done</label>'+
  btn('Pick one','one','primary')+'</nav><div id="matches"></div><nav>'+btn('Back up library','backup')+btn('Restore backup','restore')+
  (removed?btn('Undo course removal','undoCourse'):'')+'</nav>')
  const refresh=()=>{
  const text=$('[name=query]').value.toLowerCase(),limit=Number($('#budget').value)
  const results=db.courses.flatMap((x,j)=>x.lessons.map((a,k)=>({a,x,j,k}))).filter(({a,x})=>
  (!a.done||$('#all').checked)&&a.minutes<=limit&&[x.title,a.title,a.instructions,a.notes,a.work,a.unit,a.url,a.type].join(' ').toLowerCase().includes(text))
- $('#matches').innerHTML=results.map(({a,x,j,k})=>btn((a.done?'✓ ':'')+x.title+' / '+a.title+' · '+a.minutes+' min','choose:'+j+':'+k)).join('')||'<p>No matches. Try another filter.</p>'
+ const ordered=results.sort((a,b)=>a.j-b.j||Number(a.a.done)-Number(b.a.done)||Number(b.k===b.x.resume)-Number(a.k===a.x.resume))
+ const visible=$('#single').checked?ordered.filter((a,i)=>!i||a.j!==ordered[i-1].j):ordered
+ $('#matches').innerHTML=visible.map(({a,x,j,k})=>btn((a.done?'✓ ':'')+x.title+' / '+a.title+' · '+a.minutes+' min','choose:'+j+':'+k)).join('')||'<p>No matches. Try another filter.</p>'
  }
  $('[name=query]').oninput=$('#all').onchange=$('#budget').onchange=refresh;refresh()
  $('[name=query]').focus()
@@ -157,25 +159,91 @@ function focusView(){
  current.then(()=>{if(current===pending&&$('#saved'))$('#saved').textContent='Saved on this device'}).catch(error)
  }
 }
-let draft,index,replace
-function editor(raw,existing=false){
- draft=structuredClone(raw);index=existing?db.step:0;replace=existing;draw()
+let draft,index,replace,origin,bookmark,undo=[],outlineText='',bulk=false
+function editor(raw,existing=false,recovery=null){
+ if(!recovery&&localStorage.studio){
+  if(confirm('Resume your saved draft?'))return resumeDraft()
+  if(!confirm('Discard the saved draft and begin this edit?'))return
+  localStorage.removeItem('studio')
+ }
+ draft=structuredClone(raw);replace=existing;index=recovery?.index??(existing?db.step:0)
+ origin=existing?JSON.stringify(c()):null
+ bookmark=existing?draft.lessons[recovery?.position??db.step]:null
+ outlineText=recovery?.outlineText||'';bulk=!!outlineText;undo=[]
+ draw()
 }
-function draw(){
+function resumeDraft(){
+ const state=JSON.parse(localStorage.studio)
+ const k=state.origin?db.courses.findIndex(x=>JSON.stringify(x)===state.origin):-1
+ if(k>=0){db.current=k;db.step=c().resume||0}
+ else if(state.origin)notice('Original changed. This draft will save as a separate course.')
+ editor(state.draft,k>=0,state)
+}
+function storeDraft(){
+ localStorage.studio=JSON.stringify({draft,index,origin,outlineText,position:draft.lessons.indexOf(bookmark)})
+}
+function stats(){
+ $('#studioStats').textContent=draft.lessons.length+' activities · '+draft.lessons.reduce((t,a)=>t+(a.minutes??10),0)+' min · '+(localStorage.studio?'Draft saved on this device':'Only titles are required')
+}
+function draw(reveal=false){
  const a=draft.lessons[index]
- popup('Course studio',`<form>${field('Course title','course',draft.title)}${field('Syllabus overview · goals, prerequisites and materials','overview',draft.overview,true)}
- <nav>${btn('Save course','commit','primary')}${btn('＋ Activity','add')}${index?btn('Move up','up'):''}${draft.lessons.length>1?btn('Remove activity','drop'):''}</nav>
- <label>Activity<select id="position">${draft.lessons.map((y,i)=>`<option value="${i}" ${i===index?'selected':''}>${i+1}. ${esc(y.title||'New activity')}</option>`).join('')}</select></label>
- <label>Type<select name="type">${info.types.map(t=>`<option ${t===a.type?'selected':''}>${t}</option>`).join('')}</select></label>
- ${field('Module','unit',a.unit)}${field('Title','title',a.title)}${field('Instructions','instructions',a.instructions,true)}${field('Success criteria','rubric',a.rubric,true)}${field('Resource URL','url',a.url)}${field('Minutes','minutes',a.minutes??10)}</form>`)
- modal.querySelector('form').onsubmit=e=>e.preventDefault()
- $('#position').onchange=e=>{capture();index=+e.target.value;draw()}
+ const controls=btn('+ Activity','add','primary')+btn('Paste list','bulk')+(undo.length?btn('Undo','undoEdit'):'')
+ const lines='<h3>Build from a list</h3><p>One activity per line. Start modules with # and a space. Add a link after | if you like.</p><p># Week one<br>Read the introduction | https://example.org<br>Sketch your first idea</p>'+field('Activities to append','lines',outlineText,true)+btn('Add to outline','append','primary')+btn('Clear & return','clearLines')
+ const detail='<h3>Activity '+(index+1)+' of '+draft.lessons.length+'</h3><nav>'+(index?btn('↑ Move','up'):'')+(index+1<draft.lessons.length?btn('↓ Move','down'):'')+btn('Duplicate','duplicate')+(draft.lessons.length>1?btn('Remove','drop'):'')+'</nav>'+
+ field('Activity title','title',a.title)+'<div class="pair"><label>Type<select name="type">'+info.types.map(t=>'<option '+(t===(a.type||'lesson')?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
+ field('Minutes','minutes',a.minutes??10)+'</div>'+field('Module (optional)','unit',a.unit)+field('Instructions','instructions',a.instructions,true)+field('Resource link','url',a.url)+field('What does success look like?','rubric',a.rubric,true)
+ popup('Course studio','<nav>'+btn('Save course','commit','primary')+btn('Discard changes','discard')+'</nav><small id="studioStats"></small><form id="studio"><div>'+field('Course title','course',draft.title)+field('Goals & materials (optional)','overview',draft.overview,true)+'<nav>'+controls+'</nav><div id="outline">'+draft.lessons.map((x,j)=>btn((j+1)+'   '+(x.title||'Untitled activity'),'position:'+j,index===j?'primary':'')).join('')+'</div></div><div id="detail">'+(bulk?lines:detail)+'</div></form>')
+ stats()
+ $('#studio').onsubmit=e=>e.preventDefault()
+ $('#studio').oninput=()=>{
+  capture()
+  try{storeDraft();stats()}catch(e){error(e)}
+  $('#outline .primary').textContent=(index+1)+'   '+(a.title||'Untitled activity')
+ }
+ modal.scrollTop=0
+ if(reveal&&matchMedia("(max-width:740px)").matches)$("#detail").scrollIntoView()
+ $('#outline').scrollTop=$('#outline .primary').offsetTop-$('#outline').offsetTop
 }
 function capture(){
- const values=Object.fromEntries(new FormData(modal.querySelector('form')))
- draft.overview=values.overview;delete values.overview;draft.title=values.course;delete values.course;values.minutes=Number(values.minutes)
+ const values=Object.fromEntries(new FormData($('#studio')))
+ draft.overview=values.overview;draft.title=values.course
+ if(bulk){outlineText=values.lines;return}
+ delete values.overview;delete values.course;values.minutes=Number(values.minutes);values.url=values.url.trim()
  Object.assign(draft.lessons[index],values)
 }
+function mutate(key,i){
+ capture()
+ const ls=draft.lessons,a=ls[index]
+ const remember=()=>undo.push({ls:ls.slice(),index})
+ if(key==='bulk'){bulk=true;return draw(true)}
+ if(key==='position'){index=i;bulk=false;return draw(true)}
+ if(key==='undoEdit'){const h=undo.pop();draft.lessons=h.ls;index=h.index}
+ else if(key==='clearLines')outlineText=''
+ else if(key==='append'){
+  let unit=a.unit||''
+  const added=[]
+  for(const line of outlineText.split('\n')){
+   const t=line.trim();if(!t)continue
+   if(t.startsWith('# ')){unit=t.slice(2).trim();continue}
+   const split=t.indexOf('|'),title=(split<0?t:t.slice(0,split)).trim(),url=split<0?'':t.slice(split+1).trim()
+   if(!title||url&&!/^https?:\/\/[^\s]+$/i.test(url))throw Error('Check title or link on '+t)
+   added.push({title,url,unit,type:'lesson',minutes:10})
+  }
+  if(!added.length)throw Error('Add at least one activity title.')
+  remember()
+  if(ls.length===1&&!a.title&&!a.unit&&!a.instructions&&!a.url&&!a.rubric&&!a.work&&!a.notes&&!a.done&&a.score==null&&!a.feedback&&!a.steps?.length&&a.type==='lesson'&&a.minutes===10)ls.pop()
+  index=ls.length;ls.push(...added);outlineText=''
+ }else{
+  remember()
+  if(key==='add')ls.splice(++index,0,{...fresh().lessons[0],unit:a.unit})
+  if(key==='duplicate'){const {unit,type,instructions,rubric,url,minutes}=a;ls.splice(++index,0,{title:a.title+' (copy)',unit,type,instructions,rubric,url,minutes})}
+  if(key==='up'||key==='down'){ls.splice(index,1);index+=key==='up'?-1:1;ls.splice(index,0,a)}
+  if(key==='drop'){ls.splice(index,1);index=Math.min(index,ls.length-1)}
+ }
+ bulk=false;storeDraft();draw(true)
+}
+
+
 const fresh=()=>({title:'',lessons:[{title:'',type:'lesson',minutes:10}]})
 async function act(id){
  const [key,n]=id.split(':'),i=Number(n)
@@ -219,7 +287,7 @@ async function act(id){
  case 'backup':if(await bright('backup',db))modal.querySelector('footer').textContent='Backup saved.';return
  case 'restore':{
  const data=await bright('restore')
- if(data&&confirm('Replace this library with '+data.courses.length+' courses? Make a backup first.')){
+ if(data&&confirm('Replace this library with '+data.courses.length+ ' courses and '+(data.archive?.length||0)+' archived?\n'+data.courses.map(x=>x.title).join('\n')+'\nMake a backup first.')){
  const old=db;db=data;try{await save()}catch(e){db=old;throw e}
  removed=null;modal.close();library()}return}
  case 'undoCourse':if(removed&&db.courses.length<6){db.courses.push(removed);removed=null;await save();modal.close();library()}else modal.querySelector('footer').textContent='Free a course slot first.';return
@@ -234,18 +302,35 @@ async function act(id){
  if(!a.done)db.step=i
  else if(db.step===i&&next(c())>=0)db.step=next(c())
  await save();home();notice(a.done?'✓ Activity complete':'Activity reopened');return}
- case 'manage':return popup('Manage courses',db.courses.map((x,j)=>btn('Remove '+x.title,'remove:'+j)).join(' '))
+ case 'manage':return popup('Manage courses',db.courses.map((x,j)=>'<p>'+esc(x.title)+'</p>'+btn('Archive','archive:'+j)+btn('Remove','remove:'+j)).join(' '))
  case 'remove':if(confirm('Remove '+db.courses[i].title+' and its notes? Export first to keep a copy.')){removed=db.courses.splice(i,1)[0];db.current=0;db.step=c()?.resume||0;await save();modal.close();library()}return
  case 'new':return editor(fresh())
  case 'edit':return editor(c(),true)
  case 'demo':return editor(info.demo)
- case 'add':capture();index=draft.lessons.push({...fresh().lessons[0],unit:draft.lessons[index].unit})-1;return draw()
- case 'up':capture();draft.lessons.splice(index-1,0,draft.lessons.splice(index,1)[0]);index--;return draw()
- case 'drop':capture();draft.lessons.splice(index,1);index=Math.max(0,index-1);return draw()
+ case 'resumeDraft':return resumeDraft()
+ case 'discard':if(confirm('Discard this draft? Your saved course will stay unchanged.')){localStorage.removeItem('studio');modal.close();library()}return
+ case 'add':case 'up':case 'down':case 'drop':case 'bulk':case 'clearLines':case 'append':case 'undoEdit':case 'duplicate':case 'position':return mutate(key,i)
  case 'commit':{
- capture();const item=await bright('check',draft)
- if(!replace){if(db.courses.length>=6)throw Error('All slots in use');db.current=db.courses.length}
- db.courses[db.current]=item;db.step=replace?index:Math.max(0,next(c()));await save();modal.close();return home()}
+ capture()
+ if(outlineText.trim()){bulk=true;draw();throw Error('Add or clear the pending list first.')}
+ if(!draft.title.trim()){$('[name=course]').focus();throw Error('Give your course a title.')}
+ const invalid=draft.lessons.findIndex(a=>!a.title.trim()||!Number.isInteger(a.minutes)||a.minutes<1||a.minutes>1440||a.url&&!/^https?:\/\/[^\s]+$/i.test(a.url))
+ if(invalid>=0){index=invalid;bulk=false;draw();throw Error('Check activity '+(index+1)+' for a title, 1–1440 whole minutes and a valid link.')}
+ const item=await bright('check',draft),pos=draft.lessons.indexOf(bookmark)
+ if(!replace){if(db.courses.length>=6)throw Error('Archive a course to make space first.');db.current=db.courses.length}
+ db.courses[db.current]=item;db.step=pos>=0?pos:Math.max(0,next(c()));await save();localStorage.removeItem('studio');modal.close();return home()}
+ case 'archives':return popup('Archive',db.archive.map((x,k)=>'<p>'+esc(x.title)+' · '+count(x)+' / '+x.lessons.length+'</p>'+btn('Restore','bring:'+k)).join(''))
+ case 'archive':{
+ const active=c()
+ ;(db.archive??=[]).push(db.courses.splice(i,1)[0])
+ db.current=Math.max(0,db.courses.indexOf(active));db.step=c()?.resume||0
+ await save();modal.close();library();notice('Course archived');return}
+ case 'bring':
+ if(db.courses.length>=6)throw Error('Archive an active course to make space.')
+ db.current=db.courses.push(db.archive.splice(i,1)[0])-1;db.step=c().resume||0
+ await save();modal.close();library();notice('Course restored');return
+
+
  case 'syllabus':return syllabus()
  case 'revise':return editor(draft)
  case 'enroll':
@@ -270,6 +355,7 @@ async function act(id){
  case 'reminder':await navigator.clipboard.writeText(c().title+' — '+l().title+' ('+l().minutes+' min)');return notice('Task copied. Paste into your calendar.')
  }
 }
+modal.onclose=()=>{if($('#studio')&&!modal.open&&view==='library')library()}
 document.onclick=e=>{const b=e.target.closest('button');if(b){e.preventDefault();if(preview!==null&&!b.closest("#picker")){endLook();return}act(b.dataset.action).catch(error)}}
 document.onchange=e=>{if(e.target.id==='calm'){localStorage.calm=e.target.checked?'yes':'no';look(preview??themes.indexOf(localStorage.theme))}}
 document.onkeydown=e=>{if(preview!==null){if(e.key==='Escape')endLook();return}if(modal.open)return;if(e.key==='Escape'&&view==='focus')act('home').catch(error);if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='t')act('themes')}
@@ -283,7 +369,11 @@ ready.catch(e=>main.textContent=e.message)
 async function smokeTest(){
  await ready
  await act('import');await reviewCourse(JSON.stringify(info.demo));if(!modal.querySelector('[data-action=enroll]'))throw Error('Course review failed');modal.close()
- await act('demo');await act('commit');await act('syllabus');if(!main.querySelector('article'))throw Error('Syllabus failed');await act('focus')
+ await act('new');await act('bulk');$('[name=lines]').value='# Test\nFirst\nSecond';await act('append');await act('down');await act('duplicate');await act('undoEdit')
+ if(draft.lessons[1].unit!=='Test'||draft.lessons.length!==2)throw Error('Bulk creation failed')
+ await act('close');await act('resumeDraft');if(draft.lessons[0].title!=='Second')throw Error('Recovery failed')
+ localStorage.removeItem('studio');modal.close()
+ await act('demo');await act('commit');await act('archive:0');await act('bring:0');await act('syllabus');if(!main.querySelector('article'))throw Error('Syllabus failed');await act('focus')
  const work=$('[name=work]');work.value='saved';work.dispatchEvent(new Event('input'));await pending
  await act('tools');$('[name=steps]').value='Step 1';$('[name=steps]').oninput();await act('close');await act('tasks');await act('one');await act('toggle:0');await act('grade:0');$('[name=score]').value='86';await act('record:0')
  for(let i=0;i<7;i++){await act('themes');await act('preview:'+i);await act('apply');library();home()}

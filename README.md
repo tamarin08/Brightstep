@@ -10,6 +10,24 @@ A portable offline self-study app for Windows 10/11 with .NET Framework 4.8. Run
 
 Choose start for a single lesson. Notes save while you type. Use the circles beside lessons to complete or reopen them. Click a lesson to jump to it. A new library starts empty. Try demo opens an optional algebra course for review. Choose Manage to remove courses. Up to six courses fit in the library.
 
+## Course studio
+
+Choose **New course** or **Create a course**. Give it a title and add an activity. A title is enough for each activity. **Paste list** appends a plain-text outline. Use one title per line, optional module headings starting with # and a space, and optional resource links after a vertical bar.
+
+    # Observation
+    Look at the shape of a mug
+    Draw the empty space inside its handle
+    # Reflection
+    Compare your drawing with the mug
+
+Select an activity to edit its type, time, module, instructions, link or success criteria. Adding or duplicating inserts after the selection. Duplicates start without personal work. **Undo** reverses outline changes during this editing session. Text fields support normal text undo.
+
+One unfinished draft is kept locally, separately from the library. **Resume draft** appears in My courses. Saving a course commits the edit. If the original content changed, recovery opens a separate copy. Library backups include archived courses but exclude the unfinished draft.
+
+![Course studio](studio.png)
+
+**Manage → Archive** frees an active slot and keeps the course on this device, including notes, scores and progress. **Archive → Restore** returns it to a free slot. **Study** starts with one matching activity per course, favoring the last unfinished selection. Turn off **One per course** for all matches.
+
 ## Course exchange
 
 Open **Today → Syllabus** to read the overview, time estimate and activities in order. **Edit course** changes the overview and lessons. **Save HTML** produces a standalone, printable document.

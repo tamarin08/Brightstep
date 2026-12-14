@@ -37,12 +37,28 @@ partial class Brightstep {
  b.Click+=(o,e)=>{var s=x.steps[i];x.steps[i]=s.StartsWith("[x] ")?s.Substring(4):"[x] "+s;setting=true;edit.Text=String.Join(Environment.NewLine,x.steps);setting=false;SaveWriting(status,edit);};
  marks.Children.Add(b);}};
  edit.TextChanged+=(o,e)=>{if(setting)return;x.steps=edit.Text.Replace("\r","").Split('\n').ToList();show();SaveWriting(status,edit);};show();}
+ void Archives(){
+ Start("Archive");Btn(Row(page),"← Courses",LibraryView,"#EFEFF2",ink);
+ Label(page,db.courses.Count==6?"Archive an active course to make space first.":"Restore a course with its notes, work and progress.",16,Muted,12);
+ for(int k=0;k<db.archive.Count;k++){
+ int i=k;var c=db.archive[i];var row=Row(page);
+ Btn(row,"Restore",()=>Archive(i,true),pink).IsEnabled=db.courses.Count<6;
+ Label(row,c.title+"   ·   "+c.lessons.Count(a=>a.done)+" / "+c.lessons.Count,17,ink,8);}}
+ void Archive(int i,bool restore){
+ var data=Clone(db);
+ if(restore){
+ RequireSlot(data);data.current=data.courses.Count;data.courses.Add(data.archive[i]);data.archive.RemoveAt(i);}
+ else{
+ data.archive.Add(data.courses[i]);data.courses.RemoveAt(i);
+ if(i<data.current)data.current--;data.current=Math.Max(0,Math.Min(data.current,data.courses.Count-1));}
+ data.step=data.courses.Count==0?0:Math.Max(0,Math.Min(data.courses[data.current].resume,data.courses[data.current].lessons.Count-1));
+ WriteDisk(data);db=data;managing=false;LibraryView();Notice(restore?"Course restored":"Course archived");}
  void RestoreLibrary(string text){
  var data=json.Deserialize<Library>(text);
  if(data==null||data.courses==null||data.courses.Count>6||text.IndexOf("\"courses\"",StringComparison.Ordinal)<0)throw new Exception("Choose a Brightstep library backup.");
- foreach(var item in data.courses)Check(item);
+ foreach(var item in data.courses.Concat(data.archive))Check(item);
  if(data.current<0||data.current>=Math.Max(1,data.courses.Count)||data.step<0||data.step>=(data.courses.Count==0?1:data.courses[data.current].lessons.Count))throw new Exception("Invalid backup position.");
- if(!testing&&MessageBox.Show("Replace your library with "+data.courses.Count+" courses? Back up current work first.","Restore",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if(!testing&&MessageBox.Show("Replace your library with "+data.courses.Count+" active courses and "+data.archive.Count+" archived?\n"+String.Join("\n",data.courses.Select(c=>c.title))+"\nBack up current work first.","Restore",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  WriteDisk(data);db=data;removed=null;LibraryView();}
  void Study(){
  Start("Across courses");
@@ -53,17 +69,19 @@ partial class Brightstep {
  var q=Field(page,"Search courses, activities, notes and work","");
  var row=Row(page);var budget=new ComboBox{ItemsSource=new[]{"Any time","5 min","10 min","20 min","45 min"},SelectedIndex=0,FontSize=16,Padding=new Thickness(9),Margin=new Thickness(0,0,12,0)};row.Children.Add(budget);
  var all=new CheckBox{Content="Include done",Foreground=Paint(ink),Margin=new Thickness(0,11,12,0),FontSize=16};row.Children.Add(all);
+ var one=new CheckBox{Content="One per course",IsChecked=true,Foreground=Paint(ink),Margin=new Thickness(0,11,12,0),FontSize=16};row.Children.Add(one);
  var matches=Box(page);
  Action first=null;
  Btn(row,"Pick one",()=>{if(first!=null)first();else Notice("No unfinished activities match.");},pink);
  Action refresh=()=>{matches.Children.Clear();first=null;int limit=new[]{1440,5,10,20,45}[budget.SelectedIndex];
  foreach(var entry in db.courses){var target=entry;
- foreach(var item in target.lessons){var activity=item;
+ var arranged=target.lessons.OrderBy(a=>a.done).ThenBy(a=>target.lessons.ElementAtOrDefault(target.resume)==a?0:1);
+ foreach(var item in arranged){var activity=item;
  if(activity.minutes>limit||(activity.done&&all.IsChecked!=true)||String.Join(" ",target.title,activity.unit,activity.title,activity.notes,activity.work,activity.instructions,activity.url,activity.type).IndexOf(q.Text.Trim(),StringComparison.OrdinalIgnoreCase)<0)continue;
  Action open=()=>{db.current=db.courses.IndexOf(target);db.step=target.lessons.IndexOf(activity);Save();FocusView();};
  if(first==null&&!activity.done)first=open;
- Btn(matches,(activity.done?"✓  ":"")+target.title+"   /   "+activity.title+"    ·    "+activity.minutes+" min",open,"#F6F6F8",ink).HorizontalContentAlignment=HorizontalAlignment.Left;}}
+ Btn(matches,(activity.done?"✓  ":"")+target.title+"   /   "+activity.title+"    ·    "+activity.minutes+" min",open,"#F6F6F8",ink).HorizontalContentAlignment=HorizontalAlignment.Left;if(one.IsChecked==true)break;}}
  if(matches.Children.Count==0)Label(matches,"No matches. Try another filter.",17,Muted);};
- q.TextChanged+=(o,e)=>refresh();all.Click+=(o,e)=>refresh();budget.SelectionChanged+=(o,e)=>refresh();refresh();}
+ q.TextChanged+=(o,e)=>refresh();one.Click+=(o,e)=>refresh();all.Click+=(o,e)=>refresh();budget.SelectionChanged+=(o,e)=>refresh();refresh();}
 }
 

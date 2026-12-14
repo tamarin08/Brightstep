@@ -22,6 +22,7 @@ public class Course { public int resume; public string overview="";
  public List<Lesson> lessons=new List<Lesson>();
 }
 public class Library {
+ public List<Course> archive=new List<Course>();
  public List<Course> courses=new List<Course>();
  public string scratch=""; public bool initialized;
  public int current, step;
@@ -239,6 +240,7 @@ partial class Brightstep:Window {
  void LibraryView(){
  Start("my courses");dashboard=browsing=true;
  var count=db.courses.Count;
+ if((!testing&&File.Exists(DraftPath))||db.archive.Count>0){var libraryTools=Row(page,7);if(!testing&&File.Exists(DraftPath))Btn(libraryTools,"Resume draft",ResumeDraft,pink);if(db.archive.Count>0)Btn(libraryTools,"Archive ("+db.archive.Count+")",Archives,"#EFEFF2",ink);}
  if(desk)StudyDesk(count);else LibraryHeader(count);
  var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=3,Margin=Gap(16)};
  page.Children.Add(grid);
@@ -253,6 +255,7 @@ partial class Brightstep:Window {
  Reveal(slot,i+1);if(aqua&&!compactList)Channel(tile,i,c,done);else if(desk)DeskCourse(tile,i,c,done);else DrawCard(tile,i%6,c.title,detail,done,c.lessons.Count,CourseIcon(c.title));
  if(style==3)TerminalRow(tile,i,c,done);
  var tools=Row(slot,2);tools.Visibility=managing?Visibility.Visible:Visibility.Collapsed;
+ Btn(tools,"Archive",()=>Archive(idx,false),"#EFEFF2",ink,14);
  Btn(tools,"remove",()=>{if(MessageBox.Show("Remove "+c.title+" and its notes? Export first to keep a copy.","Brightstep",MessageBoxButton.YesNo)==MessageBoxResult.Yes){removed=c;db.courses.Remove(c);db.current=0;db.step=db.courses.Count==0?0:Math.Max(0,Math.Min(course.resume,course.lessons.Count-1));Save();LibraryView();Notice("Undo removal in Study");}},paper,"#606570",14);}
  if(!desk&&count<6){
  AddCard(grid,"create","Build a course by hand",()=>Edit(null),"#0087BD","#00539A");
@@ -268,37 +271,6 @@ partial class Brightstep:Window {
  var btn=Btn(grid,"",action);Reveal(btn,create?1:2);btn.Margin=new Thickness(0,0,12,16);btn.VerticalAlignment=VerticalAlignment.Top;
  if(style==3&&db.courses.Count>0){btn.Content=create?"+  NEW COURSE":"↓  IMPORT COURSE";return;}
  DrawCard(btn,create?1:0,create?"Create a course":"Import a course",create?"Write your own lessons":"Open a course file or paste JSON",0,0,create?"\uE710":"\uE896");}
- void Edit(Course original,Course imported=null){
- var draft=imported??(original==null?new Course():Clone(original));
- if(draft.lessons.Count==0)draft.lessons.Add(new Lesson());
- int index=original==null?0:db.step;
- Action draw=null;
- draw=()=>{
- Start("course studio");
- var title=Field(page,"Course title",draft.title);
- title.TextChanged+=(o,e)=>draft.title=title.Text;
- var overview=Field(page,"Syllabus overview · goals, prerequisites and materials (optional)",draft.overview,75);overview.TextChanged+=(o,e)=>draft.overview=overview.Text;
- var r=Row(page);
- Btn(r,"save course",()=>{Check(draft);if(original==null){RequireSlot(db);db.current=db.courses.Count;db.courses.Add(draft);}else db.courses[db.current]=draft;db.step=imported==null?index:Math.Max(0,draft.lessons.FindIndex(a=>!a.done));Save();Home();},pink);
- Btn(r,"cancel",Home,paper,ink);
- var select=new ComboBox{ItemsSource=draft.lessons.Select((a,i)=>(i+1)+"   "+a.title).ToList(),SelectedIndex=index,FontSize=17,Padding=new Thickness(6)};
- page.Children.Add(select);
- select.SelectionChanged+=(o,e)=>{if(select.SelectedIndex>=0){index=select.SelectedIndex;draw();}};
- var x=draft.lessons[index];
- var row=Row(page);
- Btn(row,"＋ lesson",()=>{index=draft.lessons.Count;draft.lessons.Add(new Lesson{unit=x.unit});draw();});
- if(index>0)Btn(row,"move up",()=>{draft.lessons.RemoveAt(index);draft.lessons.Insert(--index,x);draw();});
- if(draft.lessons.Count>1)Btn(row,"remove lesson",()=>{draft.lessons.RemoveAt(index);index=Math.Max(0,index-1);draw();},paper,ink);
- Label(page,"Activity type",14,ink,8);
- var kind=new ComboBox{ItemsSource=Types,SelectedItem=x.type,FontSize=17,Padding=new Thickness(5)};
- page.Children.Add(kind);kind.SelectionChanged+=(o,e)=>x.type=(string)kind.SelectedItem;
- var unit=Field(page,"Module",x.unit);unit.TextChanged+=(o,e)=>x.unit=unit.Text;
- var name=Field(page,"Lesson title",x.title);name.TextChanged+=(o,e)=>x.title=name.Text;
- var body=Field(page,"Offline instructions",x.instructions,95);body.TextChanged+=(o,e)=>x.instructions=body.Text;
- var rubric=Field(page,"Success criteria (optional)",x.rubric,66);rubric.TextChanged+=(o,e)=>x.rubric=rubric.Text;
- var url=Field(page,"Resource link (optional)",x.url);url.TextChanged+=(o,e)=>x.url=url.Text.Trim();
- var m=Field(page,"Minutes",x.minutes.ToString());m.TextChanged+=(o,e)=>int.TryParse(m.Text,out x.minutes);
- };draw();}
  const string prompt=@"Ask me for my topic, level, goal and time budget. Prefer an established free curriculum such as Khan Academy, OpenStax, CS50x or The Odin Project. Follow its sequence. Link directly to verified official lessons and quizzes in url, name the provider and task, and include a short offline alternative. Do not invent URLs or write replacement quizzes unless asked. Then design a self-study course as a single raw JSON object for Brightstep. Use this shape:
 {""title"":""Course name"",""overview"":""Goals, prerequisites and materials"",""lessons"":[{""unit"":""Module name"",""type"":""assignment"",""rubric"":""What success looks like"",""title"":""One concrete task"",""minutes"":5,""instructions"":""A short offline explanation, exercise and self-check."",""url"":""""}]}
 Choose type from lesson, reading, assignment, quiz, project or review. Use short, manageable lessons, start with an easy win and end with a project. Use only known relevant HTTPS links or leave url empty. No markdown.";
@@ -337,10 +309,10 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  if(args.Contains("empty"))v.db.courses.Clear();
  if(args.Contains("six")){foreach(var name in new[]{"Visual design","World history","Spanish","Ecology","Creative writing"}){var extra=Sample();extra.title=name;string[] topics={"Balance a layout","Trace a trade route","Introduce yourself","Map a food web","Write an opening line"};foreach(var item in extra.lessons)item.title=topics[v.db.courses.Count-1];v.db.courses.Add(extra);}}
  if(args.Contains("six")){for(int k=0;k<6;k++)for(int j=0;j<new[]{1,3,2,0,4,1}[k];j++)v.db.courses[k].lessons[j].done=true;v.LibraryView();}else if(args.Contains("focus"))v.FocusView();else v.Home();
- if(args.Contains("album")){style=6;v.RefreshWall(0);v.Redraw();}if(args.Contains("syllabus"))v.Syllabus();if(args.Contains("study"))v.Study();if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
+ if(args.Contains("album")){style=6;v.RefreshWall(0);v.Redraw();}if(args.Contains("studio"))v.Edit(v.course);if(args.Contains("syllabus"))v.Syllabus();if(args.Contains("study"))v.Study();if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
  ((UIElement)v.Content).UpdateLayout();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(v.Content as Visual);
  var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(args[1]))png.Save(f);
- if(args.Contains("animation")){motionTest=true;calm=false;for(int n=0;n<7;n++){style=n;v.ApplyTheme();v.LibraryView();if(!v.page.HasAnimatedProperties)throw new Exception("Missing page animation");v.Home();v.Gallery();v.Dismiss();v.FocusView();}calm=true;var b=new Border();Reveal(b);if(b.HasAnimatedProperties||b.Opacity!=1)throw new Exception("Reduced motion failed");motionTest=false;}if(args.Contains("quality")){v.Study();v.Notebook();v.RestoreLibrary(json.Serialize(v.db));v.Gallery();v.Preview(1);if(v.wall.Source==null)return 12;v.Dismiss();if(style!=0)return 13;}File.Delete(Path.Combine(folder,"theme.txt"));File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
+ if(args.Contains("animation")){motionTest=true;calm=false;for(int n=0;n<7;n++){style=n;v.ApplyTheme();v.LibraryView();if(!v.page.HasAnimatedProperties)throw new Exception("Missing page animation");v.Home();v.Gallery();v.Dismiss();v.FocusView();}calm=true;var b=new Border();Reveal(b);if(b.HasAnimatedProperties||b.Opacity!=1)throw new Exception("Reduced motion failed");motionTest=false;}if(args.Contains("quality")){v.Study();v.Notebook();v.RestoreLibrary(json.Serialize(v.db));v.Gallery();v.Preview(1);if(v.wall.Source==null)return 12;v.Dismiss();if(style!=0)return 13;}if(args.Contains("testStudio"))v.StudioTest();File.Delete(Path.Combine(folder,"theme.txt"));File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
  using(var mutex=new System.Threading.Mutex(false,"Local\\BrightstepDesktop")){
  if(!mutex.WaitOne(0)){MessageBox.Show("Brightstep is already open.");return 0;}
  new Application().Run(new Brightstep());}return 0;

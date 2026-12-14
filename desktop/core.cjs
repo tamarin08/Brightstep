@@ -31,6 +31,7 @@ function course(raw){
 function normalize(db){
  check(Array.isArray(db.courses)&&db.courses.length<=6,'Up to six courses fit in a library.')
  if(db.scratch!=null)check(typeof db.scratch==='string','Invalid scratchpad')
+ if(db.archive!=null){check(Array.isArray(db.archive),"Invalid archive");db.archive=db.archive.map(course)}
  db.courses=db.courses.map(course)
  for(const [k,total] of [['current',db.courses.length],['step',db.courses[db.current]?.lessons.length||0]])
  check(Number.isInteger(db[k])&&db[k]>=0&&db[k]<Math.max(total,1),'Invalid library position')

@@ -1,7 +1,7 @@
 [Setup]
 AppId=Brightstep
 AppName=Brightstep
-AppVersion=0.4.1
+AppVersion=0.5.0
 AppPublisher=Brightstep
 AppPublisherURL=https://tamarin08.github.io/Brightstep/
 DefaultDirName={localappdata}\Programs\Brightstep

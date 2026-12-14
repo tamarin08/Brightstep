@@ -6,7 +6,7 @@ using System.Threading;
 
 partial class Brightstep {
  static string revision;
- static void RequireSlot(Library data){if(data.courses.Count>=6)throw new Exception("All six course slots are in use. Export and remove a course to make room.");}
+ static void RequireSlot(Library data){if(data.courses.Count>=6)throw new Exception("All six course slots are in use. Archive a course to make room.");}
  static string Guide(){using(var reader=new StreamReader(typeof(Brightstep).Assembly.GetManifestResourceStream("guide.md")))return reader.ReadToEnd();}
 
  static string ReadDisk(){return File.Exists(file)?File.ReadAllText(file):null;}
@@ -15,7 +15,7 @@ partial class Brightstep {
  var data=revision==null?new Library():json.Deserialize<Library>(revision);
  if(data.courses.Count>0 && json.Serialize(data.courses[0])==json.Serialize(Sample()) && data.courses[0].title=="Everyday algebra" && !data.initialized){
  data.courses.RemoveAt(0);if(data.current>0)data.current--;else data.step=0;}
- foreach(var c in data.courses)Check(c);
+ foreach(var c in data.courses.Concat(data.archive))Check(c);
  data.initialized=true;return data;}
  static void WriteDisk(Library data){
  using(var gate=new Mutex(false,"Local\\BrightstepWrite")){
