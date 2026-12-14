@@ -1,96 +1,109 @@
-using System.IO;using System;
+﻿using System;
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Controls.Primitives;
+using System.Windows.Media.Imaging;
 
 partial class Brightstep {
  Grid root,shade;
- Button previousFocus;
- bool studying;
- void KeyboardNavigationHandler(object sender,KeyEventArgs e){
- if(shade!=null){
- if(e.Key==Key.Escape){e.Handled=true;Dismiss();}
- return;}
- if(e.Key==Key.T&&Keyboard.Modifiers==ModifierKeys.Control&&dashboard){
- e.Handled=true;Gallery();return;}
- if(studying&&e.Key==Key.Escape){e.Handled=true;Home();}
+ bool studying,album;
+ Image wall;
+ string personal,art="08.jpg",selected;
+ int original;
+ string priorArt,priorFolder,priorFile;
+ static string[] works={"08.jpg","clock.jpg","03.jpg","05.jpg","06.jpg"};
+ static string ArtFolder {get{return Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"desktop","album");}}
+ static string AlbumFile {get{return Path.Combine(folder,"album-path.txt");}}
+ static string ArtFile {get{return Path.Combine(folder,"aero-photo.txt");}}
+ void AlbumInit(){
+ wall=new Image{Stretch=Stretch.UniformToFill,IsHitTestVisible=false};
+ root.Children.Insert(0,wall);
+ if(File.Exists(ArtFile)&&works.Contains(File.ReadAllText(ArtFile)))art=File.ReadAllText(ArtFile);
+ if(File.Exists(AlbumFile)){
+ var a=File.ReadAllLines(AlbumFile);
+ if(a.Length>0&&!String.Equals(a[0],ArtFolder,StringComparison.OrdinalIgnoreCase)){personal=a[0];selected=a.ElementAtOrDefault(1);}}
+ if(File.Exists(Path.Combine(folder,"theme.txt"))&&File.ReadAllText(Path.Combine(folder,"theme.txt"))=="Album"){
+ style=1;album=!String.IsNullOrEmpty(personal);}
+ RefreshWall(0);}
+ void RefreshWall(int delta){
+ wall.Source=null;
+ if(aero){
+ try{
+ var files=album?Directory.GetFiles(personal).Where(f=>new[]{".jpg",".jpeg",".png",".bmp"}.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f=>f).ToArray():works;
+ int i=Math.Max(0,Array.IndexOf(files,album?selected:art));
+ for(int k=0;k<files.Length;k++){
+ string f=files[(i+delta+(delta<0?-k:k)+files.Length*2)%files.Length];
+ try{
+ var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.DecodePixelWidth=1920;
+ if(album)bitmap.UriSource=new Uri(f);else bitmap.StreamSource=typeof(Brightstep).Assembly.GetManifestResourceStream(f);
+ bitmap.EndInit();bitmap.Freeze();if(bitmap.StreamSource!=null)bitmap.StreamSource.Dispose();
+ wall.Source=bitmap;if(album)selected=f;else art=f;break;
+ }catch{}}
+ }catch(IOException){}catch(UnauthorizedAccessException){}
  }
- void Dismiss(){
- if(shade==null)return;
- root.Children.Remove(shade);shade=null;
- if(previousFocus!=null)previousFocus.Focus();previousFocus=null;}
+ ApplyTheme();}
+ void Remember(){
+ File.WriteAllText(Path.Combine(folder,"theme.txt"),album?"Album":names[style]);
+ File.WriteAllText(ArtFile,art);
+ if(!String.IsNullOrEmpty(personal))File.WriteAllLines(AlbumFile,new[]{personal,selected??""});}
+ void KeyboardNavigationHandler(object sender,KeyEventArgs e){
+ if(shade!=null){if(e.Key==Key.Escape){e.Handled=true;Dismiss();}else if(!shade.IsKeyboardFocusWithin){e.Handled=true;shade.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));}return;}
+ if(e.Key==Key.T&&Keyboard.Modifiers==ModifierKeys.Control&&dashboard){e.Handled=true;Gallery();return;}
+ if(studying&&e.Key==Key.Escape){e.Handled=true;Home();}}
  void Theme(Panel row){
- if(album){Btn(row,"‹",()=>Photo(-1),"#EFEFF2",ink);Btn(row,"›",()=>Photo(1),"#EFEFF2",ink);}var choose=Btn(row,"Theme   ▾",Gallery,"#EFEFF2",ink,16);
- choose.ToolTip="Choose appearance  ·  Ctrl+T";}
+ Btn(row,"Study",Study,"#EFEFF2",ink,15);
+ if(aero){
+ foreach(int delta in new[]{-1,1}){
+ int step=delta;Btn(row,step<0?"‹":"›",()=>{RefreshWall(step);Remember();Reveal(wall);},"#EFEFF2",ink,16).ToolTip=delta<0?"Previous photo":"Next photo";}}
+ Btn(row,"Theme   ▾",Gallery,"#EFEFF2",ink,15).ToolTip="Preview themes  ·  Ctrl+T";}
+ void Redraw(){if(browsing)LibraryView();else Home();}
+ void Preview(int n){
+ album=n==6;style=album?1:n;RefreshWall(0);Redraw();Bar();}
+ void Dismiss(bool keep=false){
+ if(shade==null)return;
+ if(keep)Remember();
+ else{art=priorArt;personal=priorFolder;selected=priorFile;album=original==6;style=album?1:original;RefreshWall(0);}
+ root.Children.Remove(shade);shade=null;surface.IsHitTestVisible=true;surface.Margin=new Thickness();Redraw();}
  void Gallery(){
  if(shade!=null)return;
- previousFocus=Keyboard.FocusedElement as Button;
- shade=new Grid{Background=Raw("#77101A2B")};
- root.Children.Add(shade);
- KeyboardNavigation.SetTabNavigation(shade,KeyboardNavigationMode.Cycle);
- var shell=new Border{Background=Raw(sheets[style]),MaxWidth=854,CornerRadius=new CornerRadius(14),Margin=new Thickness(13),VerticalAlignment=VerticalAlignment.Center,Padding=new Thickness(19)};
- shade.Children.Add(shell);Reveal(shell);
- shade.MouseDown+=(o,e)=>{if(e.OriginalSource==shade)Dismiss();};
- var stack=new StackPanel();
- shell.Child=new ScrollViewer{Content=stack,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
- var head=new DockPanel();stack.Children.Add(head);
- var close=Btn(head,"Close",Dismiss,"#EFEFF2",ink,14);DockPanel.SetDock(close,Dock.Right);
- Label(head,"Appearance",27);
- Label(stack,"Choose a theme for this device.",15,Muted);
- var choices=new UniformGrid{Columns=3,Margin=Gap(14)};
- AlbumControls(stack);stack.Children.Add(choices);var reduce=new CheckBox{Content="Reduce motion",IsChecked=calm,Foreground=Paint(ink),FontSize=15,Margin=Gap(15)};stack.Children.Add(reduce);reduce.Click+=(o,e)=>Safe(()=>{calm=reduce.IsChecked==true;var path=Path.Combine(folder,"reduced-motion");if(calm)File.WriteAllText(path,"on");else if(File.Exists(path))File.Delete(path);});
- choices.SizeChanged+=(o,e)=>choices.Columns=e.NewSize.Width<415?1:e.NewSize.Width<665?2:3;
- var details=new[]{"Colour & motion","Water & glass","Paper & ink","Phosphor & code","Quiet channels","Dusk & starlight"};
- for(int i=0;i<names.Length;i++){
- int n=i;
- var btn=Btn(choices,"",()=>{Dismiss();Switch(n);},"#F6F6F8",ink);
- btn.Padding=new Thickness(0);btn.HorizontalContentAlignment=HorizontalAlignment.Stretch;
- btn.Margin=new Thickness(4,6,4,6);
- System.Windows.Automation.AutomationProperties.SetName(btn,names[i]+(i==style?", selected":""));
- var outline=new Border{BorderBrush=i==style?Raw(tones[style]):Raw(night?"#48504C":"#CED3D7"),BorderThickness=new Thickness(i==style?2:1),Background=Raw(panels[style]),CornerRadius=new CornerRadius(5)};
- btn.Content=outline;var inside=new StackPanel();outline.Child=inside;
- var art=new Grid{Height=108,ClipToBounds=true,Background=Artwork(i)};inside.Children.Add(art);
- if(i==0||i==2||i==3){
- var mark=Label(art,i==3?">_":"Aa",i==0?40:25,i==3?"#80E9AA":"#28212A");
- mark.FontFamily=new FontFamily(typefaces[i]);mark.VerticalAlignment=VerticalAlignment.Center;mark.HorizontalAlignment=i==0?HorizontalAlignment.Left:HorizontalAlignment.Center;
- if(i==0){mark.FontWeight=FontWeights.Bold;mark.Margin=new Thickness(20,0,0,12);}}
- var radio=new Border{HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(8),Width=22,Height=22,CornerRadius=new CornerRadius(11),Background=i==style?Raw(tones[style]):Raw("#CCFFFFFF"),BorderBrush=Raw("#88929BA0"),BorderThickness=new Thickness(1)};
- if(i==style)radio.Child=new TextBlock{Text="✓",FontSize=14,TextAlignment=TextAlignment.Center,Foreground=night?Brushes.Black:Brushes.White};
- art.Children.Add(radio);
- var copy=Box(inside,null,11);Label(copy,names[i],16).FontWeight=FontWeights.SemiBold;Label(copy,details[i],13,Muted,3);
- var lift=new TranslateTransform();btn.RenderTransform=lift;
- btn.MouseEnter+=(o,e)=>{if(motion)lift.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(-2,TimeSpan.FromMilliseconds(160)));outline.BorderBrush=Paint(pink);};
- btn.MouseLeave+=(o,e)=>{if(motion)lift.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(0,TimeSpan.FromMilliseconds(160)));outline.BorderBrush=n==style?Raw(tones[style]):Raw(night?"#48504C":"#CED3D7");};
- if(i==style&&!testing)btn.Loaded+=(o,e)=>btn.Focus();}
- }
- static Brush Artwork(int n){
- if(n==1)return Water();if(n==5)return Landscape(n,true,n);
- var g=new DrawingGroup();using(var d=g.Open()){
- var bounds=new Rect(0,0,260,114);d.PushClip(new RectangleGeometry(bounds));
- d.DrawRectangle(Raw(new[]{"#FFFCF5","#FFFFFF","#E8DAC4","#0A1B12","#E7F1F7","#FFFFFF"}[n]),null,bounds);
- if(n==0){
- d.DrawGeometry(null,new Pen(Raw("#E73992"),21),Geometry.Parse("M-20 105 C52 50 90 139 148 64 S240 28 280 35"));
- d.DrawGeometry(null,new Pen(Raw("#A7D832"),9),Geometry.Parse("M-20 124 C52 69 90 158 148 83 S240 47 280 54"));
- foreach(int r in new[]{40,26,17})d.DrawEllipse(Raw(r==40?"#20B8D2":r==26?"#FFFCF5":"#EC4193"),null,new Point(181,61),r,r);
- d.DrawEllipse(Raw("#F2B92F"),null,new Point(226,18),10,10);
- }else if(n==4){
- d.DrawRectangle(Mist(),null,bounds);
- for(int i=0;i<6;i++){
- double x=47+58*(i%3),y=9+50*(i/3);
- d.DrawRoundedRectangle(Pane(true),new Pen(Raw(i==0?"#08AED9":"#FFFFFF"),i==0?4:2),new Rect(x,y,46,42),8,8);
- d.DrawEllipse(Raw(i%2==0?"#069CCA":"#73B945"),null,new Point(x+23,y+20),9,9);}
- }else{
- for(int j=0;j<5;j++)d.DrawLine(new Pen(Raw(n==3?"#274F3B":"#D7C9B4"),1),new Point(0,15+j*21),new Point(260,15+j*21));} d.Pop();}
- return new DrawingBrush(g);}
+ original=album?6:style;priorArt=art;priorFile=selected;priorFolder=personal;
+ shade=new Grid{VerticalAlignment=VerticalAlignment.Bottom,Background=Raw("#F8F9FCFF")};
+ root.Children.Add(shade);KeyboardNavigation.SetTabNavigation(shade,KeyboardNavigationMode.Cycle);surface.IsHitTestVisible=false;
+ shade.SizeChanged+=(o,e)=>surface.Margin=new Thickness(0,0,0,e.NewSize.Height);
+ Bar();Reveal(shade);}
+ void Bar(){
+ shade.Children.Clear();
+ var p=new StackPanel{Margin=new Thickness(12,4,12,8)};shade.Children.Add(p);
+ var r=Row(p,0);int active=album?6:style;
+ for(int i=0;i<7;i++){
+ int n=i;var b=Choice(r,(n==active?"✓  ":"")+(i==6?"Album":names[i]),()=>Preview(n),n==active);
+ if(n==active&&!testing)b.Loaded+=(o,e)=>b.Focus();}
+ var actions=Row(p,0);
+ if(aero){
+ if(album)Choice(actions,"Choose folder",()=>{
+ using(var d=new System.Windows.Forms.FolderBrowserDialog{ShowNewFolderButton=false,Description="Choose an image folder"}){
+ if(d.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
+ personal=d.SelectedPath;selected=null;RefreshWall(0);Bar();if(wall.Source==null)MessageBox.Show("Choose a folder with readable JPEG, PNG or BMP images.");}});
+ else Choice(actions,"Credits",()=>{using(var sr=new StreamReader(typeof(Brightstep).Assembly.GetManifestResourceStream("credits.txt")))MessageBox.Show(sr.ReadToEnd(),"Aero");});
+ foreach(int step in new[]{-1,1}){int d=step;Choice(actions,d<0?"‹ Photo":"Photo ›",()=>{RefreshWall(d);Reveal(wall);Bar();});}}
+ var reduce=new CheckBox{Content="Reduce motion",IsChecked=calm,Foreground=Raw("#254157"),FontFamily=new FontFamily("Segoe UI"),FontSize=14,Margin=new Thickness(7,9,12,0)};actions.Children.Add(reduce);
+ reduce.Click+=(o,e)=>Safe(()=>{calm=reduce.IsChecked==true;var path=Path.Combine(folder,"reduced-motion");if(calm)File.WriteAllText(path,"on");else if(File.Exists(path))File.Delete(path);});
+ Choice(actions,"Cancel",()=>Dismiss());
+ Choice(actions,"Apply",()=>Dismiss(true),true).IsEnabled=!album||wall.Source!=null;}
+ Button Choice(Panel p,string s,Action a,bool primary=false){
+ var b=new Button{Content=s,Background=Raw(primary?"#006690":"#FFFFFF"),Foreground=Raw(primary?"#FFFFFF":"#12364E"),FontFamily=new FontFamily("Segoe UI"),FontSize=14,BorderBrush=Raw("#CEDCE2"),Padding=new Thickness(10,6,10,6),Margin=new Thickness(3),Cursor=Cursors.Hand};
+ b.Click+=(o,e)=>Safe(a);p.Children.Add(b);return b;}
  void SaveWriting(TextBlock status,TextBox box){
  status.Text="Saving…";
  try{Save();status.Text=Words(box.Text)+"   ·   Saved on this device";}
  catch(Exception ex){status.Text="Unsaved   ·   "+ex.Message;}}
  static string Words(string s){int count=System.Text.RegularExpressions.Regex.Matches(s??"",@"\S+").Count;return count+(count==1?" word":" words");}
 }
+
+
 
 
 

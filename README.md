@@ -31,15 +31,21 @@ Browse the example libraries for [Metro](preview.png), [Aero](aero.png), [Litera
 
 ## Study desk and motion
 
-Literary Chic and Aqua Lab offer grid and list layouts. The Up next panel opens an unfinished activity directly when the current one has been completed. The paper stack and controls are native WPF elements. No extra asset downloads are needed.
+Literary Chic and Aqua Lab offer grid and list layouts. The Up next panel opens an unfinished activity directly when the current one has been completed. The Windows controls are native WPF elements. No extra asset downloads are needed.
 
-All six themes have brief page transitions, progress animation and completion feedback. Choose Reduce motion in Appearance to turn them off. Brightstep also respects the Windows client-area animation preference.
+All themes have brief page transitions, progress animation and completion feedback. Choose Reduce motion in Appearance to turn them off. Brightstep also respects the Windows client-area animation preference.
 ## macOS and Linux
 
 Download your platform artifact from [Desktop builds](https://github.com/tamarin08/Brightstep/actions/workflows/desktop.yml). Unzip the outer GitHub artifact. On macOS unpack the inner ZIP and open Brightstep.app. Apple silicon uses arm64 and Intel uses x64. The builds are ad hoc signed, without Apple notarization. On Debian or Ubuntu install the matching .deb with the graphical package installer. The portable tarball requires a distribution with working Chromium sandbox support.
 
 The ports use Electron. From desktop/ with Node 24 run npm ci, npm test, npm start or npm run package. The agent interface is available with /Applications/Brightstep.app/Contents/MacOS/Brightstep --bright guide or brightstep --bright guide on Linux. In a checkout use node desktop/core.cjs guide. Libraries live in ~/Library/Application Support/Brightstep on Mac or $XDG_DATA_HOME/Brightstep (default ~/.local/share/Brightstep) on Linux. Export and import individual course JSON files to transfer learning history. The ports use clipboard reminders and have visual differences from Windows.
 
-## Album
+## Theme previews
 
-Open Theme and select Album to pick a local image folder. Use JPEG or PNG for portability. Arrows switch images. Brightstep remembers the current file locally. No photos are sent to a server. The optional starter folder contains [five CC BY 4.0 images by 아사달](desktop/album/CREDITS.txt). The app applies a softening filter, crop and tint at display time. Keep desktop/album beside Brightstep.exe for the Windows starter set.
+Theme opens a live preview of the current page. Apply keeps the choice. Escape or Cancel restores the prior theme. Aero includes [five CC BY 4.0 works by 아사달](desktop/album/CREDITS.txt). Use the photo arrows to change artwork. Album is for a personal folder of images. JPEG and PNG work across platforms. Brightstep displays images with a center crop and translucent overlays without filtering the original files. No personal photos are sent to a server.
+
+## Study
+
+Open Study to find activities across courses, search notes and work, filter by available minutes or let Pick one open the first matching unfinished activity. In a lesson, use Skip for now, the ten-minute timer or Scratchpad & steps. The scratchpad is shared across the library. A checklist belongs to one activity. Brightstep remembers the selected activity per course.
+
+Study also offers library backup, restore and undo for the most recent course removal in this session. Backups contain private course data, progress, notes, checklists and scratchpad. Store them securely. They exclude wallpaper files and appearance settings. Restore replaces the library after confirmation.
