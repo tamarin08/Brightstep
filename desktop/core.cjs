@@ -25,6 +25,7 @@ function lesson(raw){
 function course(raw){
  check(raw&&typeof raw.title==='string'&&raw.title.trim(),'Add a course title.')
  check(Array.isArray(raw.lessons)&&raw.lessons.length,'Add at least one activity.')
+ check(raw.overview===undefined||typeof raw.overview==='string','Overview must be text.')
  return {...raw,lessons:raw.lessons.map(lesson)}
 }
 function normalize(db){

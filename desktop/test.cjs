@@ -28,3 +28,15 @@ test('Windows JSON, grading and progress',()=>{
  assert.equal(call('list').length,6)
 })
 
+
+test('sharing is private and HTML is escaped',()=>{
+ const {documentFor}=require('./sharing.cjs')
+ const raw={title:'A & B',overview:'Goals',private:'SECRET',lessons:[{title:'<script>',url:'https://example.org',notes:'SECRET',work:'SECRET',steps:['SECRET'],feedback:'SECRET',score:80,done:true}]}
+ for(const format of ['html','json','brightstep']){
+ const {content}=documentFor(raw,format)
+ assert.ok(!content.includes('SECRET'))
+ if(format==='html')assert.ok(!content.includes('<script>')&&content.includes('&lt;script&gt;'))
+ else assert.equal(course(JSON.parse(content)).lessons[0].done,false)
+ }
+ assert.ok(documentFor(raw,'personal').content.includes('SECRET'))
+})

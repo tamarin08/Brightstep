@@ -12,7 +12,13 @@ Choose start for a single lesson. Notes save while you type. Use the circles bes
 
 ## Course exchange
 
-Choose import / AI, copy the prompt into ChatGPT, Dot or another assistant, then paste the result or load a UTF-8 JSON file. Review and save. Agents can write files directly in this format. Each lesson needs a title. Minutes default to 10 and must be between 1 and 1440.
+Open **Today → Syllabus** to read the overview, time estimate and activities in order. **Edit course** changes the overview and lessons. **Save HTML** produces a standalone, printable document.
+
+![Syllabus](syllabus.png)
+
+Use **Share & export → Share course** to save a .brightstep file. This is plain UTF-8 JSON with lesson content and links. It excludes progress, grades, feedback, personal checklists, work and notes. Check your overview and instructions for personal information. The JSON option exports the same course with a .json extension. **Save personal copy** includes your course history. Library backups remain separate under Study.
+
+Choose **Import** in a library with a free slot. Select a .brightstep or .json file or paste JSON, review the syllabus, then choose **Add course** or **Edit first**. The file contains links, not copies of external materials. Agents can write files directly in this format. Each lesson needs a title. Minutes default to 10 and must be between 1 and 1440.
 
 ```json
 {"title":"Drawing","lessons":[{"unit":"Shape","title":"Draw a cup","minutes":5,"instructions":"Draw the outline without lifting the pencil. Compare the width and height to the original.","url":""}]}
@@ -23,7 +29,7 @@ Only HTTP and HTTPS links open in the default browser. Check destinations first.
 Remind me uses the installed Foul Imp agent when add_task is enabled. Choose a date and click add to send a one-time task, or copy the text. No automatic sync.
 See [AGENTS.md](AGENTS.md) for the local JSON command interface, schema and teaching workflow. Build produces both Brightstep.exe and bright.exe. The outline shows completion and optional scores together.
 
-The Theme menu previews Chromatic, Frutiger Aero, Literary Chic, Digital Terminal, Aqua Lab · Technozen and Afterglow. The selection persists in theme.txt. Use AI guide on My courses or run bright.exe guide to get a self-contained introduction.
+The Theme menu previews Chromatic, Aero, Literary, Terminal, Aqua, Afterglow and Album. The selection persists in theme.txt. Use AI guide on My courses or run bright.exe guide to get a self-contained introduction.
 
 ## Appearance
 
@@ -31,11 +37,11 @@ Choose Theme or press Ctrl+T from My courses or Today. Escape or a click outside
 
 ![Theme gallery](themes.png)
 
-Browse the example libraries for [Chromatic](preview.png), [Aero](aero.png), [Literary Chic](literary.png), [Digital Terminal](terminal.png), [Aqua Lab](aqua.png) and [Afterglow](afterglow.png). The preview courses are test fixtures.
+Browse the example libraries for [Chromatic](preview.png), [Aero](aero.png), [Literary](literary.png), [Terminal](terminal.png), [Aqua](aqua.png) [Afterglow](afterglow.png) and [Album](album.png). The preview courses are test fixtures.
 
 ## Study desk and motion
 
-Literary Chic and Aqua Lab offer grid and list layouts. The Up next panel opens an unfinished activity directly when the current one has been completed. The Windows controls are native WPF elements. No extra asset downloads are needed.
+Literary and Aqua offer grid and list layouts. The Up next panel opens an unfinished activity directly when the current one has been completed. The Windows controls are native WPF elements. No extra asset downloads are needed.
 
 All themes have brief page transitions, progress animation and completion feedback. Choose Reduce motion in Appearance to turn them off. Brightstep also respects the Windows client-area animation preference.
 ## macOS and Linux

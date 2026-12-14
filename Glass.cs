@@ -19,18 +19,19 @@ partial class Brightstep {
  static FrameworkElementFactory OpticalFrame(FrameworkElementFactory shell,Button b){
  var layout=new FrameworkElementFactory(typeof(Grid));
  var shade=new FrameworkElementFactory(typeof(Border));
- var round=new CornerRadius(aqua?15:12);
+ bool channel=aqua&&b.Content is TextBlock&&((TextBlock)b.Content).Text.Length==0;
+ var round=new CornerRadius(channel?24:aqua?18:12);
  shade.SetValue(Border.CornerRadiusProperty,round);
- shade.SetValue(Border.BackgroundProperty,Raw("#F6FCFF"));
+ shade.SetValue(Border.BackgroundProperty,Raw(frosted?"#18FFFFFF":"#F6FCFF"));
  shade.SetValue(UIElement.EffectProperty,Cast(aqua,b.ToolTip==null&&((TextBlock)b.Content).Text.Length==0));
  layout.AppendChild(shade);
  shell.SetValue(Border.CornerRadiusProperty,round);
- shell.SetValue(Border.BorderBrushProperty,Raw(aqua?"#8BBDD1":"#3983A4"));
+ shell.SetValue(Border.BorderBrushProperty,Raw(frosted?"#E5FFFFFF":aqua?"#8BBDD1":"#3983A4"));
  layout.AppendChild(shell);
  var rim=new FrameworkElementFactory(typeof(Border));
  rim.SetValue(UIElement.IsHitTestVisibleProperty,false);
  rim.SetValue(FrameworkElement.MarginProperty,new Thickness(1));
- rim.SetValue(Border.CornerRadiusProperty,new CornerRadius(aqua?14:11));
+ rim.SetValue(Border.CornerRadiusProperty,new CornerRadius(channel?23:aqua?17:11));
  rim.SetValue(Border.BorderThicknessProperty,new Thickness(1,2,1,1));
  rim.SetValue(Border.BorderBrushProperty,Vertical("#FFFFFFFF",aqua?"#5DD2EEF5":"#9DE4FAFF"));
  layout.AppendChild(rim);
@@ -60,19 +61,25 @@ partial class Brightstep {
  void Channel(Button tile,int i,Course c,int done){
  bool current=c==course;
  var next=c.lessons.FirstOrDefault(l=>!l.done);
- tile.Background=current?Vertical("#32CAE2","#0389AF"):Pane(true);tile.Padding=new Thickness(6);
+ tile.Background=current?Vertical("#55E1FF","#0086AE"):Vertical("#FFFFFF","#C6D6DA");tile.Padding=new Thickness(7);
  var dock=new StackPanel();tile.Content=dock;
- var pane=new Border{CornerRadius=new CornerRadius(11),BorderThickness=new Thickness(1),BorderBrush=Raw("#FFFFFF"),Background=Vertical("#FAFFFFFF","#D9F1FAF8"),Padding=new Thickness(12,12,12,9)};
+ var pane=new Border{CornerRadius=new CornerRadius(17),BorderThickness=new Thickness(1),BorderBrush=Raw("#FFFFFF"),Background=Vertical("#F2F6F8","#FFFFFF"),Padding=new Thickness(12,12,12,9)};
  dock.Children.Add(pane);
  var inner=new StackPanel();pane.Child=inner;
- var icon=Glyph(inner,CourseIcon(c.title),43,i%2==0?"#009CC1":"#4BA533");
- icon.HorizontalAlignment=HorizontalAlignment.Center;
- icon.Effect=new DropShadowEffect{BlurRadius=2,ShadowDepth=2,Opacity=.18,Color=Color.FromRgb(0,76,65)};
+ var face=new Grid{Width=86,Height=76,Margin=Gap(1)};
+ inner.Children.Add(face);
+ var tone=new[]{"#0084BE","#379723","#007BA5","#007C7C","#408E13","#126ECB"}[i];
+ var light=new[]{"#59DEFD","#A4E958","#52DAF1","#49D4BE","#BAE84C","#65DBFF"}[i];
+ face.Children.Add(new Border{Background=Vertical(light,tone),CornerRadius=new CornerRadius(17),Effect=Cast(true,false),BorderBrush=Brushes.White,BorderThickness=new Thickness(2)});
+ var icon=Glyph(face,CourseIcon(c.title),42,"White");
+ icon.HorizontalAlignment=HorizontalAlignment.Center;icon.VerticalAlignment=VerticalAlignment.Center;
+ icon.Effect=new DropShadowEffect{BlurRadius=2,ShadowDepth=2,Opacity=.38,Color=Color.FromRgb(0,76,65)};
+ face.Children.Add(new Border{Background=Vertical("#8FFFFFFF","#08FFFFFF"),CornerRadius=new CornerRadius(15,15,28,7),Height=32,Margin=new Thickness(3),VerticalAlignment=VerticalAlignment.Top});
  var name=Label(inner,c.title,20,ink,9);name.FontWeight=FontWeights.SemiBold;name.TextAlignment=TextAlignment.Center;
  var detail=Label(inner,next==null?"Complete  ✓":next.title,14,Muted,4);detail.TextAlignment=TextAlignment.Center;
  foreach(var label in new[]{name,detail}){label.TextWrapping=TextWrapping.NoWrap;label.TextTrimming=TextTrimming.CharacterEllipsis;}
  Progress(inner,done,c.lessons.Count,"#6DBB40","#C5DEDD");
- var bottom=Label(dock,current?(next==null?"Review":"Start   →"):done+" of "+c.lessons.Count+" complete",15,current?"White":"#356474",4);
+ var bottom=Label(dock,current?(next==null?"Review":"Open course   →"):done+" of "+c.lessons.Count+" complete",15,current?"White":"#356474",4);
  bottom.FontWeight=FontWeights.SemiBold;bottom.TextAlignment=TextAlignment.Center;
  tile.ToolTip=c.title;System.Windows.Automation.AutomationProperties.SetName(tile,c.title);
  }

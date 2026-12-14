@@ -1,6 +1,6 @@
 'use strict'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),out=$('output')
-const names=['Chromatic','Frutiger Aero','Literary Chic','Digital Terminal','Aqua Lab','Afterglow','Album']
+const names=['Chromatic','Aero','Literary','Terminal','Aqua','Afterglow','Album']
 const themes=['metro','aero','literary','terminal','aqua','afterglow','album']
 const photos=["08","clock","03","05","06"]
 let preview=null
@@ -41,7 +41,7 @@ async function photo(cmd){
  albumURL=p.url;$('#wall').src=p.url;$('#picker').hidden=true;preview=null
  theme(6)
  modal.close()
- if(view)({home,library,focus:focusView})[view]()
+ if(view)({home,library,syllabus,focus:focusView})[view]()
 }
 function theme(i){
  localStorage.theme=themes[i]||'metro'
@@ -68,15 +68,36 @@ function library(){
  page('library',localStorage.theme==='terminal'?'~/courses':'My courses',
  `<nav>${n?btn('Continue →','home','primary'):''}${n<6?btn('＋ New course','new',n?'':'primary')+btn('Import','import')+btn('Try demo','demo'):''}${n?btn('Manage','manage'):''}</nav>
  ${n?`<p>${n} of 6 courses</p>`:'<article><h2>Start with one lesson.</h2><p>Create a course, paste an AI plan or explore the demo.</p></article>'}
- <div class="cards">${db.courses.map((x,i)=>`<button data-action="course:${i}" class="card ${i===db.current?'current':''}">
+ <div class="cards">${db.courses.map((x,i)=>`<button data-monogram="${esc(Array.from(x.title.trim())[0]?.toUpperCase())}" data-action="course:${i}" class="card ${i===db.current?'current':''}">
  <small>0${i+1} &nbsp; / &nbsp; ${count(x)} of ${x.lessons.length} complete</small><b>${esc(x.title)}</b>
  <span>${esc(x.lessons[next(x)]?.title||'Complete ✓')}</span>${progress(x)}</button>`).join('')}</div>`)
 }
+function outline(x,incoming=false){
+ let unit
+ const minutes=x.lessons.reduce((s,y)=>s+y.minutes,0)
+ const controls=incoming?btn('Add course','enroll','primary')+btn('Edit first','revise')+btn('Cancel','close'):
+ btn('← Today','home')+btn('Edit course','edit')+btn('Save HTML','html','primary')+btn('Share & export','export')
+ const body='<nav>'+controls+'</nav><article><h2>'+esc(x.title)+'</h2><small>'+x.lessons.length+' activities · '+minutes+' min · '+count(x)+' complete</small><p>'+esc(x.overview)+'</p></article>'+
+ x.lessons.map((y,j)=>{
+ const u=y.unit.trim()||'Activities',heading=unit===u?'':'<h2>'+esc(u)+'</h2>'
+ unit=u
+ return heading+'<article><small>'+(y.done?'✓ ':'')+(j+1)+' · '+esc(y.type)+' · '+y.minutes+' min</small><h3>'+esc(y.title)+'</h3><p>'+esc(y.instructions)+'</p>'+
+ (y.rubric?'<p>Self-check · '+esc(y.rubric)+'</p>':'')+(y.url?'<small>'+esc(y.url)+'</small>':'')+
+ (incoming?'':btn(y.done?'Review':'Open activity','open:'+j))+'</article>'
+ }).join('')
+ if(incoming){draft=x;popup('Review course',body);modal.scrollTop=0}
+ else page('syllabus','Syllabus',body)
+}
+function syllabus(){outline(c())}
+function reviewCourse(raw){
+ return bright('check',JSON.parse(raw.trim().replace(/^`{3}(json)?\s*|\s*`{3}$/gi,''))).then(x=>outline(x,true))
+}
+
 function home(){
  if(!c())return library()
  const x=c(),a=l(),graded=x.lessons.filter(z=>z.score!=null)
  let unit=null
- page('home','Today',`<nav>${btn('← Courses','library')}${btn('Edit course','edit')}${btn('Export','export')}</nav>
+ page('home','Today',`<nav>${btn('← Courses','library')}${btn('Syllabus','syllabus')}${btn('Edit course','edit')}${btn('Share & export','export')}</nav>
  <article><small>${esc(x.title)} &nbsp; / &nbsp; ${count(x)} of ${x.lessons.length} complete</small>
  <h2>${esc(a.title)}</h2><p>${esc(a.type)} · ${a.minutes} min</p>
  <nav>${btn(a.done?'Review →':'Start →','focus','primary')}${btn(a.done?'Reopen':'Mark done ✓','toggle:'+db.step)}${btn('Reminder','reminder')}</nav>${progress(x)}</article>
@@ -142,7 +163,7 @@ function editor(raw,existing=false){
 }
 function draw(){
  const a=draft.lessons[index]
- popup('Course studio',`<form>${field('Course title','course',draft.title)}
+ popup('Course studio',`<form>${field('Course title','course',draft.title)}${field('Syllabus overview · goals, prerequisites and materials','overview',draft.overview,true)}
  <nav>${btn('Save course','commit','primary')}${btn('＋ Activity','add')}${index?btn('Move up','up'):''}${draft.lessons.length>1?btn('Remove activity','drop'):''}</nav>
  <label>Activity<select id="position">${draft.lessons.map((y,i)=>`<option value="${i}" ${i===index?'selected':''}>${i+1}. ${esc(y.title||'New activity')}</option>`).join('')}</select></label>
  <label>Type<select name="type">${info.types.map(t=>`<option ${t===a.type?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -152,7 +173,7 @@ function draw(){
 }
 function capture(){
  const values=Object.fromEntries(new FormData(modal.querySelector('form')))
- draft.title=values.course;delete values.course;values.minutes=Number(values.minutes)
+ draft.overview=values.overview;delete values.overview;draft.title=values.course;delete values.course;values.minutes=Number(values.minutes)
  Object.assign(draft.lessons[index],values)
 }
 const fresh=()=>({title:'',lessons:[{title:'',type:'lesson',minutes:10}]})
@@ -166,7 +187,7 @@ async function act(id){
  if(preview===6&&!albumURL)return photo('folder')
  const chosen=preview
  theme(chosen);endLook()
- return ({home,library,focus:focusView})[view]()
+ return ({home,library,syllabus,focus:focusView})[view]()
  }
  if(key==='folder')return photo('folder')
  if(key==='photos'&&localStorage.theme==='album')return photo('folder')
@@ -176,7 +197,7 @@ async function act(id){
  localStorage.pic=photos[key==='photo'?i:(photos.indexOf(selectedPhoto())+(key==='prev'?4:1))%5]
  look(1);modal.close();return
  }
- if(key==='theme'){theme(i);modal.close();return ({home,library,focus:focusView})[view]()}
+ if(key==='theme'){theme(i);modal.close();return ({home,library,syllabus,focus:focusView})[view]()}
  if(key==='guide')return popup('AI guide',btn('Copy guide','copy')+'<p>'+esc(info.guide)+'</p>')
  if(key==='copy'){await navigator.clipboard.writeText(info.guide);modal.querySelector('footer').textContent='Copied';return}
  await pending
@@ -224,14 +245,19 @@ async function act(id){
  capture();const item=await bright('check',draft)
  if(!replace){if(db.courses.length>=6)throw Error('All slots in use');db.current=db.courses.length}
  db.courses[db.current]=item;db.step=replace?index:Math.max(0,next(c()));await save();modal.close();return home()}
+ case 'syllabus':return syllabus()
+ case 'revise':return editor(draft)
+ case 'enroll':
+ if(db.courses.length>=6)throw Error('All slots in use')
+ db.current=db.courses.length;db.courses.push(draft);db.step=Math.max(0,next(draft));await save();modal.close();return home()
  case 'import':
- popup('Import a course',btn('Copy AI guide','copy')+field('Paste course JSON','json','',true)+'<input type="file" accept=".json" id="file">'+btn('Review →','review','primary'))
- $('#file').onchange=async e=>{$('[name=json]').value=await e.target.files[0].text()};return
- case 'review':return editor(await bright('check',JSON.parse($('[name=json]').value.replace(/^`{3}(json)?\s*|\s*`{3}$/gi,'').trim())))
- case 'export':{
- const item=structuredClone(c());delete item.resume
- if(!confirm('Include personal work, notes, grades and completion? Cancel exports a clean course.'))for(const a of item.lessons){Object.assign(a,{work:'',notes:'',feedback:'',score:null,done:false});delete a.steps}
- return bright('export',item)}
+ popup('Import course','<p>Choose a course file to review before adding it.</p><input type="file" aria-label="Choose course file" accept=".brightstep,.json" id="file">'+field('Or paste course JSON','json','',true)+btn('Review course','review','primary')+btn('Copy AI guide','copy'))
+ $('#file').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(reviewCourse).catch(error)};return
+ case 'review':return reviewCourse($('[name=json]').value)
+ case 'export':return popup('Share & export','<p>Share instructions, links and success criteria without progress or personal work. Check the lesson text before sharing.</p><nav>'+btn('Share course','brightstep','primary')+btn('Syllabus HTML','html')+btn('Course JSON','json')+'</nav><p>Use .brightstep for learners, HTML to read or print, and JSON for an editor.</p><h3>Private copy</h3><p>Includes work, notes, checklists, grades and progress.</p>'+btn('Save personal copy','personal'))
+ case 'brightstep':case 'personal':case 'json':case 'html':
+ if(await bright('export',{raw:c(),mode:key})){modal.close();notice('File saved')}return
+
  case 'grade':{
  const a=c().lessons[i]
  return popup('Assessment','<h3>'+esc(a.title)+'</h3><p>'+esc(a.rubric)+'</p><p>'+esc(a.work)+'</p>'+field('Score out of 100 · blank for ungraded','score',a.score)+field('Feedback','feedback',a.feedback,true)+btn('Save','record:'+i,'primary'))}
@@ -255,7 +281,8 @@ const ready=(async()=>{
 ready.catch(e=>main.textContent=e.message)
 async function smokeTest(){
  await ready
- await act('demo');await act('commit');await act('focus')
+ await act('import');await reviewCourse(JSON.stringify(info.demo));if(!modal.querySelector('[data-action=enroll]'))throw Error('Course review failed');modal.close()
+ await act('demo');await act('commit');await act('syllabus');if(!main.querySelector('article'))throw Error('Syllabus failed');await act('focus')
  const work=$('[name=work]');work.value='saved';work.dispatchEvent(new Event('input'));await pending
  await act('tools');$('[name=steps]').value='Step 1';$('[name=steps]').oninput();await act('close');await act('tasks');await act('one');await act('toggle:0');await act('grade:0');$('[name=score]').value='86';await act('record:0')
  for(let i=0;i<6;i++){await act('themes');await act('preview:'+i);await act('apply');library();home()}

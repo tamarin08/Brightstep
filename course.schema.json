@@ -11,6 +11,7 @@
       "type": "string",
       "pattern": "\\S"
     },
+    "overview": {"type": "string"},
     "lessons": {
       "type": "array",
       "minItems": 1,

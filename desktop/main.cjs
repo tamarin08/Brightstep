@@ -52,10 +52,11 @@ async function wallpaper(cmd){
  save:({db,rev})=>core.save(db,rev),
  check:raw=>core.course(raw),
  link:url=>{if(!core.validLink(url))throw Error('Invalid URL');return shell.openExternal(url)},
- export:async raw=>{
+ export:async ({raw,mode})=>{
  const data=core.course(raw)
- const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'course.json',filters:[{name:'Course',extensions:['json']}]})
- if(filePath)fs.writeFileSync(filePath,JSON.stringify(data,null,2))
+ const {content,ext,name}=require('./sharing.cjs').documentFor(data,mode)
+ const {filePath}=await dialog.showSaveDialog(win,{defaultPath:name+'.'+ext,filters:[{name:'Course',extensions:[ext]}]})
+ if(filePath)fs.writeFileSync(filePath,content,{mode:0o600})
  return !!filePath}
  }
  ipcMain.handle('bright',(event,cmd,value)=>{

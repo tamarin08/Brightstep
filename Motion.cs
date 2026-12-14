@@ -64,7 +64,7 @@ partial class Brightstep {
  var branding=new StackPanel();Label(branding,"My courses",39,ink);mark.Child=branding;title.Children.Add(mark);
  Label(title,count==0?"Choose a subject to begin.":course.title+"   ·   "+course.lessons.Count(x=>x.done)+" of "+course.lessons.Count+" complete",17,Muted,4);
  var actions=Row(title,14);
- if(count>0)Btn(actions,aqua?"Course outline":"Continue   →",Home,pink);
+ if(count>0)Btn(actions,aqua?"Today":"Continue   →",Home,pink);
  if(count<6){Btn(actions,"＋ New course",()=>Edit(null),count==0?pink:"#EFEFF2",count==0?"White":ink);
  Btn(actions,"Import",Import,"#EFEFF2",ink);}
  Btn(actions,"AI guide",Explain,"#EFEFF2",ink);

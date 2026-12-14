@@ -10,7 +10,7 @@ Harvard CS50x — https://cs50.harvard.edu/x/
 OpenStax math textbooks — https://openstax.org/subjects/math
 The Odin Project Foundations — https://www.theodinproject.com/paths/foundations/courses/foundations
 
-If you cannot run local commands, ask for topic, level, goal and time budget. Return one raw JSON object the learner can paste into Import / AI. Only the course title, nonempty lessons array and activity titles are required.
+If you cannot run local commands, ask for topic, level, goal and time budget. Return one raw JSON object the learner can paste into Import. Use the optional course-level overview string for goals, prerequisites and materials. This appears in Syllabus and is shared publicly when the learner exports a course. The .brightstep exchange format is UTF-8 course JSON. Omit private notes, work, checklists, scores, progress and feedback from shared courses. Only the course title, nonempty lessons array and activity titles are required.
 
 {"title":"Observation","lessons":[{"unit":"Shape","type":"assignment","title":"Sketch a cup","minutes":5,"instructions":"Draw a cup. Compare its height and width with the original. Describe one correction.","rubric":"Identify a proportion and explain the change.","url":""}]}
 

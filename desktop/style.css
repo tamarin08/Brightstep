@@ -58,3 +58,22 @@ h1,h2,h3,strong,.card b{font-kerning:normal;text-wrap:balance}
 #matches{margin:12px 0;max-height:38vh;overflow:auto}#matches button{display:block;width:100%;text-align:left;margin:4px 0}#budget{width:auto}
 body.album:before{display:none}#wall{pointer-events:none}body:is(.aero,.album){isolation:isolate}
 
+
+body.album main{position:relative;max-width:1120px;width:calc(100% - 32px);margin:16px auto;padding:22px clamp(16px,3vw,42px) 26px;border:1px solid #fffe;border-radius:26px;background:linear-gradient(145deg,#ffffffc9,#e9f6ff90);backdrop-filter:blur(16px) saturate(1.14);box-shadow:inset 0 2px 1px white,0 8px 35px #10365935}
+body.album{--panel:linear-gradient(#ffffffe0,#eef7ffaa);--edge:#ffffffe6;--shadow:inset 0 1px 1px white,0 3px 10px #18334722}
+.album button,.album article{backdrop-filter:blur(10px)}
+.album .primary{background:linear-gradient(#12618a,#114b75)}
+.album dialog,.aqua dialog{background:#eff9ff}
+.aqua{--bg:radial-gradient(ellipse at 85% 90%,#d6f6e3,transparent 52%),linear-gradient(140deg,#f9fcff,#c7ecf6 48%,#f4fcff);--edge:#abcbd4;--shadow:inset 0 2px white,inset 0 -2px 3px #6396a230,0 3px 6px #08445435}
+.aqua .card{position:relative;padding:16px 14px 22px;color:#19425c;background:linear-gradient(#fff,#e9f0f2 48%,#fff 85%,#d6e3e8);border:6px solid #f6fcff;border-radius:25px;box-shadow:inset 0 2px 5px #214c653b,0 2px 3px #7897a1,0 8px 16px #255a742e}
+.aqua .card.current{border:6px solid #15c3ed;box-shadow:inset 0 3px 5px #38738d4d,0 3px 1px #008aba,0 8px 18px #00789242}
+.aqua .card small{position:absolute;top:16px;left:12px;font-size:12px;color:#426477}
+.aqua .card:before{content:attr(data-monogram);display:grid;place-items:center;margin:20px auto 0;width:78px;height:72px;font:600 40px/1 system-ui;color:white;text-shadow:0 2px 2px #00476455;border-radius:18px;background:linear-gradient(#ffffff70,#ffffff0d 45%,transparent 46%),linear-gradient(#37d6f8,#0077b8);box-shadow:0 0 0 2px white,0 4px 8px #1d5d7359}
+.aqua .card:nth-child(even):before{background:linear-gradient(#ffffff70,#ffffff0d 45%,transparent 46%),linear-gradient(#a9df48,#369124)}
+.aqua .card:hover,.aqua .card:focus-visible{transform:scale(1.025);border-color:#08c5f1}
+.aqua button:not(.card){border-radius:24px}
+.aqua button.primary{background:linear-gradient(#0599ba,#006b92)}
+section article,dialog article{overflow-wrap:anywhere}
+section article h3,dialog article h3{font-weight:600;font-size:1.22rem}
+dialog nav{margin:12px 0}
+@media(max-width:600px){body.album main{width:calc(100% - 14px);margin:7px auto;padding:14px}}

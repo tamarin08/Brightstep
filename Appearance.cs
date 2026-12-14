@@ -10,7 +10,16 @@ using System.Windows.Media.Imaging;
 partial class Brightstep {
  Grid root,shade;
  bool studying,album;
- Image wall;
+ Image wall,fog;
+ Border plate;
+ void PositionGlass(){
+ if(plate==null||!album)return;
+ double w=Math.Min(Math.Max(0,root.ActualWidth-(root.ActualWidth<640?16:40)),page.MaxWidth+56);
+ double h=Math.Min(Math.Max(0,root.ActualHeight-16),page.ActualHeight+28);
+ var rect=new Rect((root.ActualWidth-w)/2,8,w,h);
+ fog.Clip=new RectangleGeometry(rect,24,24);
+ plate.Width=w;plate.Height=h;}
+
  string personal,art="08.jpg",selected;
  int original;
  string priorArt,priorFolder,priorFile;
@@ -21,6 +30,10 @@ partial class Brightstep {
  void AlbumInit(){
  wall=new Image{Stretch=Stretch.UniformToFill,IsHitTestVisible=false};
  root.Children.Insert(0,wall);
+ fog=new Image{Stretch=Stretch.UniformToFill,IsHitTestVisible=false,Effect=new System.Windows.Media.Effects.BlurEffect{Radius=23}};
+ plate=new Border{CornerRadius=new CornerRadius(24),Margin=Gap(8),VerticalAlignment=VerticalAlignment.Top,Background=Vertical("#D4FFFFFF","#A5E7F2FF"),BorderBrush=Vertical("#FFFFFFFF","#BFFFFFFF"),BorderThickness=new Thickness(1,2,1,1),IsHitTestVisible=false,Effect=Cast(true,true)};
+ root.Children.Insert(1,fog);root.Children.Insert(2,plate);
+ root.SizeChanged+=(o,e)=>PositionGlass();page.SizeChanged+=(o,e)=>PositionGlass();
  if(File.Exists(ArtFile)&&works.Contains(File.ReadAllText(ArtFile)))art=File.ReadAllText(ArtFile);
  if(File.Exists(AlbumFile)){
  var a=File.ReadAllLines(AlbumFile);
@@ -44,7 +57,9 @@ partial class Brightstep {
  }catch{}}
  }catch(IOException){}catch(UnauthorizedAccessException){}
  }
- ApplyTheme();}
+ fog.Source=album?wall.Source:null;
+ fog.Visibility=plate.Visibility=album?Visibility.Visible:Visibility.Collapsed;
+ PositionGlass();ApplyTheme();}
  void Remember(){
  File.WriteAllText(Path.Combine(folder,"theme.txt"),album?"Album":names[style]);
  File.WriteAllText(ArtFile,art);

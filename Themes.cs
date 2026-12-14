@@ -29,8 +29,8 @@ partial class Brightstep {
  g.EndPoint=new Point(0,1);
  g.GradientStops.Add(new GradientStop(primary?Color.FromRgb(0,119,166):Color.FromArgb(217,232,248,255),.48));
  g.GradientStops.Add(new GradientStop(primary?Color.FromRgb(0,80,129):Color.FromArgb(195,201,232,248),.5));return g;}
- static void GlassCard(Button tile,int i,string title,string detail,int done,int total,string symbol){
- tile.Background=Pane(false);
+ void GlassCard(Button tile,int i,string title,string detail,int done,int total,string symbol){
+ tile.Background=album?Vertical("#CEFFFFFF","#88ECF5FF"):Pane(false);
  tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
  tile.Padding=new Thickness(16,15,16,17);
  var stack=new StackPanel();tile.Content=stack;
@@ -92,7 +92,7 @@ partial class Brightstep {
  Grid.SetColumn(segment,k);grid.Children.Add(segment);
  var bar=new Border{Background=Raw(col),RenderTransform=new ScaleTransform(fraction,1)};
  Grow(bar,fraction);segment.Children.Add(bar);}}
- static void DrawCard(Button tile,int i,string title,string detail,int done,int total,string symbol){
+ void DrawCard(Button tile,int i,string title,string detail,int done,int total,string symbol){
  if(aero){GlassCard(tile,i,title,detail,done,total,symbol);return;}bool add=total==0;bool light=style==4;
  string fg=light?ink:style==3?"#A8F4BD":style==2?"#FFF2CE":"White";
  var content=new Grid();tile.Content=content;
