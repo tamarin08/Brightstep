@@ -48,7 +48,7 @@ partial class Brightstep:Window {
  static Button Btn(Panel p,string s,Action click,string bg=ink,string fg="White",int size=16){
  var b=new Button{Content=new TextBlock{Text=s,TextWrapping=TextWrapping.Wrap},Padding=new Thickness(17,10,17,11),Margin=new Thickness(0,0,7,7),BorderThickness=new Thickness(0),Background=Paint(bg),Foreground=Paint(fg),FontSize=size,Cursor=System.Windows.Input.Cursors.Hand};
  if(night&&(bg==ink||bg==pink||bg=="White"))b.Foreground=Raw("#151625");
- if(aero){b.Background=frosted?(fg=="White"?Vertical("#12618A","#114B75"):Vertical("#CCFFFFFF","#91DFF1FD")):Crystal(fg=="White");b.Foreground=fg=="White"?Brushes.White:Raw("#093D53");} if(desk){b.FontFamily=new FontFamily("Segoe UI");if(bg==pink)b.Background=Glass(aqua?"#169FBE":"#AB5035",aqua?"#007096":"#903A25");} if(aqua&&bg!="Transparent")b.Background=Pane(true,fg=="White");StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
+ if(album){bool primary=bg==pink||bg==ink||bg=="White";b.Background=primary?Paint(pink):Paint(bg);b.Foreground=primary?Raw("#241A10"):Paint(ink);} if(aero){b.Background=Crystal(fg=="White");b.Foreground=fg=="White"?Brushes.White:Raw("#093D53");} if(desk){b.FontFamily=new FontFamily("Segoe UI");if(bg==pink)b.Background=Glass(aqua?"#169FBE":"#AB5035",aqua?"#007096":"#903A25");} if(aqua&&bg!="Transparent")b.Background=Pane(true,fg=="White");StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
  static void Safe(Action a){try{a();}catch(Exception e){MessageBox.Show(e.Message,"Brightstep");}}
  static TextBox Field(Panel p,string name,string value,int height=38){
  Label(p,name,15,Muted,16);
@@ -159,20 +159,20 @@ partial class Brightstep:Window {
  Btn(row,"cancel",Home);}
  static int style;
  static bool aero {get{return style==1;}}
- static bool night {get{return style==3||style==5;}}
+ static bool night {get{return style==3||style==5||album;}}
  static int ThemeIndex(string name){int n=Array.IndexOf(names,name);return n>=0?n:Math.Max(0,Array.IndexOf(new[]{"Frutiger Metro","Frutiger Aero","Literary Chic","Digital Terminal","Aqua Lab · Technozen","Afterglow"},name));}
- static string[] names={"Chromatic","Aero","Literary","Terminal","Aqua","Afterglow"};
- static string[] sheets={"#FFFFFF","#D6F3FF","#F4F0E7","#0B130F","#EFF4F7","#171631"};
- static string[] tones={"#CE006E","#006492","#984631","#80E9AA","#007BAE","#FFBC73"};
- static string[] typefaces={"Segoe UI","Segoe UI","Georgia","Consolas","Segoe UI","Segoe UI"};
- static string[] inks={"#14141B","#073A52","#302B25","#D6E9DD","#284B60","#FFF3E8"};
- static string[] panels={"#F4F4F6","#ECFAFF","#FFFDF8","#20362A","#FFFFFF","#302D51"};
+ static string[] names={"Chromatic","Aero","Literary","Terminal","Aqua","Afterglow","Album"};
+ static string[] sheets={"#FFFFFF","#D6F3FF","#F4F0E7","#0B130F","#EFF4F7","#171631","#1E1A19"};
+ static string[] tones={"#CE006E","#006492","#984631","#80E9AA","#007BAE","#FFBC73","#FFCE7C"};
+ static string[] typefaces={"Segoe UI","Segoe UI","Georgia","Consolas","Segoe UI","Segoe UI","Segoe UI Variable Text, Segoe UI"};
+ static string[] inks={"#14141B","#073A52","#302B25","#D6E9DD","#284B60","#FFF3E8","#FFFDF8"};
+ static string[] panels={"#F4F4F6","#ECFAFF","#FFFDF8","#20362A","#FFFFFF","#302D51","#87302C29"};
  static Brush Raw(string c){return (Brush)new BrushConverter().ConvertFromString(c);}
  static Brush Paint(string c){
  if(c==paper)return Raw(sheets[style]);
  if(c==ink)return Raw(inks[style]);
  if(c==pink)return Raw(tones[style]);
- if(c=="#FCE2F0")return Raw(new[]{"#FCE2F0","#C2EAF3","#ECDCCA","#254C36","#D1F4FF","#4E3960"}[style]);
+ if(c=="#FCE2F0")return Raw(new[]{"#FCE2F0","#C2EAF3","#ECDCCA","#254C36","#D1F4FF","#4E3960","#60503B"}[style]);
  if(c=="#F2F2F4"||c=="#EFEFF2"||c=="#F6F6F8"||c=="#F2F3F5")return Raw(panels[style]);
  if(night && (c=="#555555"||c=="#505B68"||c=="#545454"||c=="#606570"))return Raw(style==3?"#AFCEBC":"#CBC4E3");
  return Raw(c);}
@@ -189,9 +189,9 @@ partial class Brightstep:Window {
  default:return Raw(a);}}
  DockPanel surface;
  System.Windows.Controls.Primitives.UniformGrid ribbon;
- static bool frosted;
+ static bool album {get{return style==6;}}
  void ApplyTheme(){
- frosted=album;
+
  surface.Background=album?Brushes.Transparent:aero&&wall!=null&&wall.Source!=null?Vertical("#DDF2FAFF","#12F2FAFF"):Backdrop();scroll.Background=style==5?Raw("#94120E29"):Brushes.Transparent;
  FontFamily=new FontFamily(typefaces[style]);
  TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
@@ -199,7 +199,7 @@ partial class Brightstep:Window {
  foreach(var c in style==0?colors:new[]{tones[style]})ribbon.Children.Add(new Border{Background=Raw(c)});}
  void Switch(int n){
  File.WriteAllText(Path.Combine(folder,"theme.txt"),names[n]);
- album=false;style=n;RefreshWall(0);if(browsing)LibraryView();else Home();}
+ style=n;RefreshWall(0);if(browsing)LibraryView();else Home();}
  static void StyleButton(Button b){
  var border=new FrameworkElementFactory(typeof(Border));
  border.SetBinding(Border.BackgroundProperty,new System.Windows.Data.Binding("Background"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
@@ -207,7 +207,7 @@ partial class Brightstep:Window {
  border.SetValue(Border.CornerRadiusProperty,new CornerRadius(desk?(aqua?12:6):radius));
  {
  border.SetValue(Border.BorderThicknessProperty,new Thickness((b.Background==Brushes.Transparent||b.Background.ToString()=="#00FFFFFF")?0:1));
- border.SetValue(Border.BorderBrushProperty,aero?Raw("#F0FFFFFF"):desk?Raw(aqua?"#AACFDC":"#DECFBD"):Brushes.Transparent);
+ border.SetValue(Border.BorderBrushProperty,album?Raw("#48FFFFFF"):aero?Raw("#F0FFFFFF"):desk?Raw(aqua?"#AACFDC":"#DECFBD"):Brushes.Transparent);
  border.Name="shell";}
  var content=new FrameworkElementFactory(typeof(ContentPresenter));
  content.SetBinding(FrameworkElement.HorizontalAlignmentProperty,new System.Windows.Data.Binding("HorizontalContentAlignment"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
@@ -248,7 +248,7 @@ partial class Brightstep:Window {
  var tile=Btn(slot,"",()=>{if(c!=course){db.current=idx;db.step=c.resume>=0&&c.resume<c.lessons.Count?c.resume:0;Save();}Home();});
  tile.Margin=new Thickness();tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
  var next=c.lessons.FirstOrDefault(z=>!z.done);
- string detail=next==null?"Complete   ✓":(aero||style==5?"Next  ·  "+next.title:done+" of "+c.lessons.Count+" complete");
+ string detail=next==null?"Complete   ✓":(aero||album||style==5?"Next  ·  "+next.title:done+" of "+c.lessons.Count+" complete");
  Reveal(slot,i+1);if(aqua&&!compactList)Channel(tile,i,c,done);else if(desk)DeskCourse(tile,i,c,done);else DrawCard(tile,i%6,c.title,detail,done,c.lessons.Count,CourseIcon(c.title));
  if(style==3)TerminalRow(tile,i,c,done);
  var tools=Row(slot,2);tools.Visibility=managing?Visibility.Visible:Visibility.Collapsed;
@@ -260,7 +260,7 @@ partial class Brightstep:Window {
  System.Windows.Controls.Primitives.UniformGrid cards;
  void SetColumns(double w){
  int n=db.courses.Count;
- cards.Columns=aqua&&!compactList?(w<470?1:w<745?2:3):desk?(compactList||w<605?1:2):w<535||style==3&&n>0?1:n==0||w<820?2:3;}
+ cards.Columns=album?(w<540?1:2):aqua&&!compactList?(w<470?1:w<745?2:3):desk?(compactList||w<605?1:2):w<535||style==3&&n>0?1:n==0||w<820?2:3;}
  void ResizeCards(object o,SizeChangedEventArgs e){SetColumns(e.NewSize.Width);}
  void AddCard(Panel grid,string title,string detail,Action action,string a,string b){
  bool create=title=="create";
@@ -330,16 +330,16 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  var testCourse=Clone(v.course);testCourse.overview="<script>";testCourse.lessons[0].work="PRIVATE_FIELD";testCourse.lessons[0].steps.Add("PRIVATE_FIELD");
  var shared=Shared(testCourse);var html=Html(testCourse);v.ReviewCourse(shared);v.Export();v.Syllabus();
  if(shared.Contains("PRIVATE_FIELD")||html.Contains("PRIVATE_FIELD")||html.Contains("<script>")||!html.Contains("&lt;script&gt;")||json.Deserialize<Course>(shared).lessons[0].done)return 17;
- v.Home();for(int theme=0;theme<6;theme++){v.Gallery();v.Dismiss();if(v.shade!=null)return 6;v.Switch(theme);if(style!=theme||File.ReadAllText(Path.Combine(folder,"theme.txt"))!=names[theme])return 7;}v.Grade(v.lesson);v.FocusView();v.LibraryView();v.Edit(v.course);v.Edit(null,Clone(v.course));v.Import();v.Schedule();v.db.step=0;v.lesson.done=false;v.Home();v.Explain();
+ v.Home();for(int theme=0;theme<7;theme++){v.Gallery();v.Dismiss();if(v.shade!=null)return 6;v.Switch(theme);if(style!=theme||File.ReadAllText(Path.Combine(folder,"theme.txt"))!=names[theme])return 7;}v.Grade(v.lesson);v.FocusView();v.LibraryView();v.Edit(v.course);v.Edit(null,Clone(v.course));v.Import();v.Schedule();v.db.step=0;v.lesson.done=false;v.Home();v.Explain();
  int width=args.Length>2?int.Parse(args[2]):1050;int height=args.Length>3?int.Parse(args[3]):760;
  style=args.Length>5?int.Parse(args[5]):0;v.RefreshWall(0);v.Adapt(width);
  if(args.Contains("empty"))v.db.courses.Clear();
  if(args.Contains("six")){foreach(var name in new[]{"Visual design","World history","Spanish","Ecology","Creative writing"}){var extra=Sample();extra.title=name;string[] topics={"Balance a layout","Trace a trade route","Introduce yourself","Map a food web","Write an opening line"};foreach(var item in extra.lessons)item.title=topics[v.db.courses.Count-1];v.db.courses.Add(extra);}}
  if(args.Contains("six")){for(int k=0;k<6;k++)for(int j=0;j<new[]{1,3,2,0,4,1}[k];j++)v.db.courses[k].lessons[j].done=true;v.LibraryView();}else if(args.Contains("focus"))v.FocusView();else v.Home();
- if(args.Contains("album")){v.personal=ArtFolder;v.album=true;v.RefreshWall(1);v.Redraw();}if(args.Contains("syllabus"))v.Syllabus();if(args.Contains("study"))v.Study();if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
+ if(args.Contains("album")){style=6;v.RefreshWall(0);v.Redraw();}if(args.Contains("syllabus"))v.Syllabus();if(args.Contains("study"))v.Study();if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
  ((UIElement)v.Content).UpdateLayout();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(v.Content as Visual);
  var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(args[1]))png.Save(f);
- if(args.Contains("animation")){motionTest=true;calm=false;for(int n=0;n<6;n++){style=n;v.ApplyTheme();v.LibraryView();if(!v.page.HasAnimatedProperties)throw new Exception("Missing page animation");v.Home();v.Gallery();v.Dismiss();v.FocusView();}calm=true;var b=new Border();Reveal(b);if(b.HasAnimatedProperties||b.Opacity!=1)throw new Exception("Reduced motion failed");motionTest=false;}if(args.Contains("quality")){v.Study();v.Notebook();v.RestoreLibrary(json.Serialize(v.db));v.Gallery();v.Preview(1);if(v.wall.Source==null)return 12;v.Dismiss();if(style!=0)return 13;}File.Delete(Path.Combine(folder,"theme.txt"));File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
+ if(args.Contains("animation")){motionTest=true;calm=false;for(int n=0;n<7;n++){style=n;v.ApplyTheme();v.LibraryView();if(!v.page.HasAnimatedProperties)throw new Exception("Missing page animation");v.Home();v.Gallery();v.Dismiss();v.FocusView();}calm=true;var b=new Border();Reveal(b);if(b.HasAnimatedProperties||b.Opacity!=1)throw new Exception("Reduced motion failed");motionTest=false;}if(args.Contains("quality")){v.Study();v.Notebook();v.RestoreLibrary(json.Serialize(v.db));v.Gallery();v.Preview(1);if(v.wall.Source==null)return 12;v.Dismiss();if(style!=0)return 13;}File.Delete(Path.Combine(folder,"theme.txt"));File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
  using(var mutex=new System.Threading.Mutex(false,"Local\\BrightstepDesktop")){
  if(!mutex.WaitOne(0)){MessageBox.Show("Brightstep is already open.");return 0;}
  new Application().Run(new Brightstep());}return 0;

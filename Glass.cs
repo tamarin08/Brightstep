@@ -22,11 +22,11 @@ partial class Brightstep {
  bool channel=aqua&&b.Content is TextBlock&&((TextBlock)b.Content).Text.Length==0;
  var round=new CornerRadius(channel?24:aqua?18:12);
  shade.SetValue(Border.CornerRadiusProperty,round);
- shade.SetValue(Border.BackgroundProperty,Raw(frosted?"#18FFFFFF":"#F6FCFF"));
+ shade.SetValue(Border.BackgroundProperty,Raw("#F6FCFF"));
  shade.SetValue(UIElement.EffectProperty,Cast(aqua,b.ToolTip==null&&((TextBlock)b.Content).Text.Length==0));
  layout.AppendChild(shade);
  shell.SetValue(Border.CornerRadiusProperty,round);
- shell.SetValue(Border.BorderBrushProperty,Raw(frosted?"#E5FFFFFF":aqua?"#8BBDD1":"#3983A4"));
+ shell.SetValue(Border.BorderBrushProperty,Raw(aqua?"#8BBDD1":"#3983A4"));
  layout.AppendChild(shell);
  var rim=new FrameworkElementFactory(typeof(Border));
  rim.SetValue(UIElement.IsHitTestVisibleProperty,false);

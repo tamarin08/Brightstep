@@ -52,7 +52,7 @@ The ports use Electron. From desktop/ with Node 24 run npm ci, npm test, npm sta
 
 ## Theme previews
 
-Theme opens a live preview of the current page. Apply keeps the choice. Escape or Cancel restores the prior theme. Aero includes [five CC BY 4.0 works by 아사달](desktop/album/CREDITS.txt). Use the photo arrows to change artwork. Album is for a personal folder of images. JPEG and PNG work across platforms. Brightstep displays images with a center crop and translucent overlays without filtering the original files. No personal photos are sent to a server.
+Theme opens a live preview of the current page. Apply keeps the choice. Escape or Cancel restores the prior theme. Aero includes [five CC BY 4.0 works by 아사달](desktop/album/CREDITS.txt). Use the photo arrows to change artwork. Album uses smoked glass and [Lake McDonald by Jon Sullivan](https://commons.wikimedia.org/wiki/File:Lake_mcdonald_in_glacier_national_park_Montana.jpg) by default. Choose a personal folder of images to replace it. JPEG and PNG work across platforms. Brightstep displays images with a center crop and translucent overlays without filtering the original files. No personal photos are sent to a server.
 
 ## Study
 

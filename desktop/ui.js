@@ -9,7 +9,7 @@ function look(i){
  const name=themes[i]||'metro'
  document.body.className=name+' pic'+selectedPhoto()+(localStorage.calm==='yes'?' calm':'')
  if(name==='aero')$('#wall').src='album/'+selectedPhoto()+'.jpg'
- if(name==='album'&&albumURL)$('#wall').src=albumURL
+ if(name==='album')$('#wall').src=albumURL||'landscape.jpg'
 }
 let albumURL=''
 function appearance(i=themes.indexOf(localStorage.theme)){
@@ -19,8 +19,8 @@ function appearance(i=themes.indexOf(localStorage.theme)){
  picker.hidden=false
  picker.innerHTML='<strong>Preview</strong>'+names.map((name,n)=>btn(name,'preview:'+n,n===i?'primary':'')).join('')+
  '<label><input type="checkbox" id="calm" '+(localStorage.calm==='yes'?'checked':'')+'> Reduce motion</label>'+
- btn('Cancel','cancelLook')+btn(i===6&&!albumURL?'Choose folder':'Apply','apply','primary')
- if(i===6&&!albumURL)picker.insertAdjacentHTML('beforeend','<small>Choose a local folder to add your photos.</small>')
+ (i===6?btn('Choose folder','folder'):'')+btn('Cancel','cancelLook')+btn('Apply','apply','primary')
+ if(i===6&&!albumURL)picker.insertAdjacentHTML('beforeend','<small>Lake McDonald · Choose a folder for your own photos.</small>')
 }
 function endLook(){
  preview=null;$('#picker').hidden=true;look(themes.indexOf(localStorage.theme))
@@ -56,7 +56,7 @@ function save(){
 }
 function page(id,title,content){
  view=id
- main.innerHTML=`<header><strong>Bright<em>step</em></strong>${["album","aero"].includes(localStorage.theme)?btn("‹","prev")+btn("Photos","photos")+btn("›","next"):""}<nav>${btn("Study","tasks")}${btn('AI guide','guide')}${btn('Theme  ▾','themes')}</nav></header><div id="warning" role="alert"></div><section><h1>${esc(title)}</h1>${content}</section>`
+ main.innerHTML=`<header><strong>Bright<em>step</em></strong>${localStorage.theme==="album"&&!albumURL?btn("Photos","photos"):["album","aero"].includes(localStorage.theme)?btn("‹","prev")+btn("Photos","photos")+btn("›","next"):""}<nav>${btn("Study","tasks")}${btn('AI guide','guide')}${btn('Theme  ▾','themes')}</nav></header><div id="warning" role="alert"></div><section><h1>${esc(title)}</h1>${content}</section>`
  window.scrollTo(0,0);updateClock()
 }
 function popup(title,html){
@@ -184,13 +184,14 @@ async function act(id){
  if(key==='preview')return appearance(i)
  if(key==='cancelLook')return endLook()
  if(key==='apply'){
- if(preview===6&&!albumURL)return photo('folder')
+
  const chosen=preview
  theme(chosen);endLook()
  return ({home,library,syllabus,focus:focusView})[view]()
  }
  if(key==='folder')return photo('folder')
- if(key==='photos'&&localStorage.theme==='album')return photo('folder')
+ if(key==='photos'&&localStorage.theme==='album')return popup('Album',btn('Choose folder','folder')+btn('Use Lake McDonald','landscape'))
+ if(key==='landscape')return photo('landscape')
  if(key==='photos')return popup('Aero artwork','<div class="cards">'+photos.map((pic,j)=>'<button data-action="photo:'+j+'"><img alt="" src="album/'+pic+'.jpg">'+(j===1?'Clock and book 01':'A good world to live in '+pic)+'</button>').join('')+'</div><p>By 아사달 · CC BY 4.0 · Center crop and interface overlays.</p>'+btn('Sources and license','credits'))
  if(key==='photo'||key==='next'||key==='prev'){
  if(localStorage.theme==='album')return photo(key)
@@ -285,7 +286,7 @@ async function smokeTest(){
  await act('demo');await act('commit');await act('syllabus');if(!main.querySelector('article'))throw Error('Syllabus failed');await act('focus')
  const work=$('[name=work]');work.value='saved';work.dispatchEvent(new Event('input'));await pending
  await act('tools');$('[name=steps]').value='Step 1';$('[name=steps]').oninput();await act('close');await act('tasks');await act('one');await act('toggle:0');await act('grade:0');$('[name=score]').value='86';await act('record:0')
- for(let i=0;i<6;i++){await act('themes');await act('preview:'+i);await act('apply');library();home()}
+ for(let i=0;i<7;i++){await act('themes');await act('preview:'+i);await act('apply');library();home()}
  theme(1);await act('photos');await act('photo:1');await $('#wall').decode();const x=(await bright('load')).db.courses[0].lessons[0]
  if(x.steps[0]!=='Step 1'||x.work!=='saved'||x.score!==86||!x.done)throw Error('Desktop state failed')
 }

@@ -21,7 +21,12 @@ async function wallpaper(cmd){
  if(res.canceled)return null
  pref={folder:res.filePaths[0]}
  }
- if(!pref.folder)throw Error("Choose a local folder in Album.")
+ if(cmd==='landscape'){
+ fs.mkdirSync(core.root,{recursive:true})
+ fs.writeFileSync(albumFile,'{}')
+ return {url:''}
+ }
+ if(!pref.folder)return {url:''}
  const dir=pref.folder
  const files=fs.readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile()&&/\.(png|jpe?g|webp)$/i.test(f.name)).map(f=>f.name).sort()
  if(!files.length)throw Error('Choose a folder of JPG, PNG or WebP images.')

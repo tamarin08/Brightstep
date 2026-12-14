@@ -23,7 +23,7 @@ partial class Brightstep {
  e.BeginAnimation(UIElement.OpacityProperty,fade);
  bool horizontal=style==0||style==3;
  movement.BeginAnimation(horizontal?TranslateTransform.XProperty:TranslateTransform.YProperty,
- Ease(new double[]{22,13,8,-10,16,12}[style],0,style==3?150:340,delay));}
+ Ease(new double[]{22,13,8,-10,16,12,10}[style],0,style==3?150:340,delay));}
  static void Grow(FrameworkElement e,double percent){
  e.RenderTransformOrigin=new Point(0,.5);
  var t=new ScaleTransform(percent,1);e.RenderTransform=t;

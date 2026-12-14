@@ -9,7 +9,7 @@ using System.Windows.Media.Imaging;
 
 partial class Brightstep {
  Grid root,shade;
- bool studying,album;
+ bool studying;
  Image wall,fog;
  Border plate;
  void PositionGlass(){
@@ -31,21 +31,19 @@ partial class Brightstep {
  wall=new Image{Stretch=Stretch.UniformToFill,IsHitTestVisible=false};
  root.Children.Insert(0,wall);
  fog=new Image{Stretch=Stretch.UniformToFill,IsHitTestVisible=false,Effect=new System.Windows.Media.Effects.BlurEffect{Radius=23}};
- plate=new Border{CornerRadius=new CornerRadius(24),Margin=Gap(8),VerticalAlignment=VerticalAlignment.Top,Background=Vertical("#D4FFFFFF","#A5E7F2FF"),BorderBrush=Vertical("#FFFFFFFF","#BFFFFFFF"),BorderThickness=new Thickness(1,2,1,1),IsHitTestVisible=false,Effect=Cast(true,true)};
+ plate=new Border{CornerRadius=new CornerRadius(24),Margin=Gap(8),VerticalAlignment=VerticalAlignment.Top,Background=Vertical("#B9221F20","#9C191719"),BorderBrush=Vertical("#8AFFFFFF","#30FFFFFF"),BorderThickness=new Thickness(1,2,1,1),IsHitTestVisible=false,Effect=Cast(true,true)};
  root.Children.Insert(1,fog);root.Children.Insert(2,plate);
  root.SizeChanged+=(o,e)=>PositionGlass();page.SizeChanged+=(o,e)=>PositionGlass();
  if(File.Exists(ArtFile)&&works.Contains(File.ReadAllText(ArtFile)))art=File.ReadAllText(ArtFile);
  if(File.Exists(AlbumFile)){
  var a=File.ReadAllLines(AlbumFile);
  if(a.Length>0&&!String.Equals(a[0],ArtFolder,StringComparison.OrdinalIgnoreCase)){personal=a[0];selected=a.ElementAtOrDefault(1);}}
- if(File.Exists(Path.Combine(folder,"theme.txt"))&&File.ReadAllText(Path.Combine(folder,"theme.txt"))=="Album"){
- style=1;album=!String.IsNullOrEmpty(personal);}
  RefreshWall(0);}
  void RefreshWall(int delta){
  wall.Source=null;
- if(aero){
+ if(aero||album){
  try{
- var files=album?Directory.GetFiles(personal).Where(f=>new[]{".jpg",".jpeg",".png",".bmp"}.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f=>f).ToArray():works;
+ var files=album?(String.IsNullOrEmpty(personal)?new string[0]:Directory.GetFiles(personal).Where(f=>new[]{".jpg",".jpeg",".png",".bmp"}.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderBy(f=>f).ToArray()):works;
  int i=Math.Max(0,Array.IndexOf(files,album?selected:art));
  for(int k=0;k<files.Length;k++){
  string f=files[(i+delta+(delta<0?-k:k)+files.Length*2)%files.Length];
@@ -57,30 +55,33 @@ partial class Brightstep {
  }catch{}}
  }catch(IOException){}catch(UnauthorizedAccessException){}
  }
+ if(album&&wall.Source==null){
+ var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;
+ using(var src=typeof(Brightstep).Assembly.GetManifestResourceStream("landscape.jpg")){bitmap.StreamSource=src;bitmap.EndInit();bitmap.Freeze();}wall.Source=bitmap;selected=null;}
  fog.Source=album?wall.Source:null;
  fog.Visibility=plate.Visibility=album?Visibility.Visible:Visibility.Collapsed;
  PositionGlass();ApplyTheme();}
  void Remember(){
  File.WriteAllText(Path.Combine(folder,"theme.txt"),album?"Album":names[style]);
  File.WriteAllText(ArtFile,art);
- if(!String.IsNullOrEmpty(personal))File.WriteAllLines(AlbumFile,new[]{personal,selected??""});}
+ if(album&&String.IsNullOrEmpty(personal))File.WriteAllText(AlbumFile,"");else if(!String.IsNullOrEmpty(personal))File.WriteAllLines(AlbumFile,new[]{personal,selected??""});}
  void KeyboardNavigationHandler(object sender,KeyEventArgs e){
  if(shade!=null){if(e.Key==Key.Escape){e.Handled=true;Dismiss();}else if(!shade.IsKeyboardFocusWithin){e.Handled=true;shade.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));}return;}
  if(e.Key==Key.T&&Keyboard.Modifiers==ModifierKeys.Control&&dashboard){e.Handled=true;Gallery();return;}
  if(studying&&e.Key==Key.Escape){e.Handled=true;Home();}}
  void Theme(Panel row){
  Btn(row,"Study",Study,"#EFEFF2",ink,15);
- if(aero){
- foreach(int delta in new[]{-1,1}){
+ if(aero||album){
+ if(!album||selected!=null)foreach(int delta in new[]{-1,1}){
  int step=delta;Btn(row,step<0?"‹":"›",()=>{RefreshWall(step);Remember();Reveal(wall);},"#EFEFF2",ink,16).ToolTip=delta<0?"Previous photo":"Next photo";}}
  Btn(row,"Theme   ▾",Gallery,"#EFEFF2",ink,15).ToolTip="Preview themes  ·  Ctrl+T";}
  void Redraw(){if(browsing)LibraryView();else Home();}
  void Preview(int n){
- album=n==6;style=album?1:n;RefreshWall(0);Redraw();Bar();}
+ style=n;RefreshWall(0);Redraw();Bar();}
  void Dismiss(bool keep=false){
  if(shade==null)return;
  if(keep)Remember();
- else{art=priorArt;personal=priorFolder;selected=priorFile;album=original==6;style=album?1:original;RefreshWall(0);}
+ else{art=priorArt;personal=priorFolder;selected=priorFile;style=original;RefreshWall(0);}
  root.Children.Remove(shade);shade=null;surface.IsHitTestVisible=true;surface.Margin=new Thickness();Redraw();}
  void Gallery(){
  if(shade!=null)return;
@@ -97,13 +98,14 @@ partial class Brightstep {
  int n=i;var b=Choice(r,(n==active?"✓  ":"")+(i==6?"Album":names[i]),()=>Preview(n),n==active);
  if(n==active&&!testing)b.Loaded+=(o,e)=>b.Focus();}
  var actions=Row(p,0);
- if(aero){
+ if(aero||album){
  if(album)Choice(actions,"Choose folder",()=>{
  using(var d=new System.Windows.Forms.FolderBrowserDialog{ShowNewFolderButton=false,Description="Choose an image folder"}){
  if(d.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
- personal=d.SelectedPath;selected=null;RefreshWall(0);Bar();if(wall.Source==null)MessageBox.Show("Choose a folder with readable JPEG, PNG or BMP images.");}});
+ personal=d.SelectedPath;selected=null;RefreshWall(0);Bar();if(selected==null)MessageBox.Show("Choose a folder with readable JPEG, PNG or BMP images.");}});
  else Choice(actions,"Credits",()=>{using(var sr=new StreamReader(typeof(Brightstep).Assembly.GetManifestResourceStream("credits.txt")))MessageBox.Show(sr.ReadToEnd(),"Aero");});
- foreach(int step in new[]{-1,1}){int d=step;Choice(actions,d<0?"‹ Photo":"Photo ›",()=>{RefreshWall(d);Reveal(wall);Bar();});}}
+ if(album)Choice(actions,"Use landscape",()=>{personal=selected=null;RefreshWall(0);Bar();});
+ if(!album||selected!=null)foreach(int step in new[]{-1,1}){int d=step;Choice(actions,d<0?"‹ Photo":"Photo ›",()=>{RefreshWall(d);Reveal(wall);Bar();});}}
  var reduce=new CheckBox{Content="Reduce motion",IsChecked=calm,Foreground=Raw("#254157"),FontFamily=new FontFamily("Segoe UI"),FontSize=14,Margin=new Thickness(7,9,12,0)};actions.Children.Add(reduce);
  reduce.Click+=(o,e)=>Safe(()=>{calm=reduce.IsChecked==true;var path=Path.Combine(folder,"reduced-motion");if(calm)File.WriteAllText(path,"on");else if(File.Exists(path))File.Delete(path);});
  Choice(actions,"Cancel",()=>Dismiss());

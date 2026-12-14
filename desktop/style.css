@@ -32,13 +32,13 @@ header strong:before{content:"";width:30px;height:34px;margin-right:9px;mask:url
 @keyframes enter{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 .calm *{transition:none!important;animation:none!important}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-.album{--bg:#edf8ff;--accent:#045d90;--ink:#092f49;--edge:#ffffffd0;--panel:#f8fcffeb;--radius:14px;--shadow:0 5px 15px #1a47662a}
+
 
 dialog img{width:100%;height:115px;object-fit:cover;display:block}
 #wall{display:none}body:is(.album,.aero) #wall{display:block;position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
-body:is(.album,.aero) main{background:linear-gradient(#f2fbffed,#f2fbffb0 175px,#e6f5ff1c 400px);border-radius:0 0 22px 22px}
-body:is(.album,.aero) section> :is(h2,h3,p,label,small){background:#f5fcffec;border-radius:10px;width:fit-content;padding:4px 10px}
-.album{--panel:#f7fcffda;--radius:20px;--shadow:inset 0 2px 2px white,0 8px 24px #07385833}
+body.aero main{background:linear-gradient(#f2fbffed,#f2fbffb0 175px,#e6f5ff1c 400px);border-radius:0 0 22px 22px}
+body.aero section> :is(h2,h3,p,label,small){background:#f5fcffec;border-radius:10px;width:fit-content;padding:4px 10px}
+
 .album button,.album article,.album header,.aero .card{backdrop-filter:saturate(1.08)}
 body:is(.aero,.album) output:not(:empty){color:white;background:#163a55}
 #picker:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;background:#f9fcff;color:#123449;position:fixed;bottom:10px;left:3%;right:3%;padding:12px;box-shadow:0 6px 28px #10304455;border-radius:16px;z-index:10;font:14px system-ui}
@@ -59,11 +59,20 @@ h1,h2,h3,strong,.card b{font-kerning:normal;text-wrap:balance}
 body.album:before{display:none}#wall{pointer-events:none}body:is(.aero,.album){isolation:isolate}
 
 
-body.album main{position:relative;max-width:1120px;width:calc(100% - 32px);margin:16px auto;padding:22px clamp(16px,3vw,42px) 26px;border:1px solid #fffe;border-radius:26px;background:linear-gradient(145deg,#ffffffc9,#e9f6ff90);backdrop-filter:blur(16px) saturate(1.14);box-shadow:inset 0 2px 1px white,0 8px 35px #10365935}
-body.album{--panel:linear-gradient(#ffffffe0,#eef7ffaa);--edge:#ffffffe6;--shadow:inset 0 1px 1px white,0 3px 10px #18334722}
+body.album main{position:relative;max-width:1120px;width:calc(100% - 32px);margin:16px auto;padding:22px clamp(16px,3vw,42px) 26px;border:1px solid #ffffff60;border-radius:26px;background:linear-gradient(145deg,#221f20c0,#191719a6);backdrop-filter:blur(16px) saturate(1.14);box-shadow:inset 0 1px 1px #ffffff38,0 8px 35px #150e1545}
+
 .album button,.album article{backdrop-filter:blur(10px)}
-.album .primary{background:linear-gradient(#12618a,#114b75)}
-.album dialog,.aqua dialog{background:#eff9ff}
+.album{--bg:#211e1c;--ink:#fffdf8;--accent:#ffce7c;--active:#211908;--radius:16px;--panel:#211d1b80;--edge:#ffffff44;--shadow:inset 0 1px 1px #ffffff18}
+.album header strong:before{background:var(--accent)}
+.album .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.album .card{background:linear-gradient(#322e2a38,#1b181864);min-height:145px}
+.album .card b{font:25px Georgia,serif}
+.album .card small{color:var(--accent)}
+.album progress::-webkit-progress-value{background:#ffce7c}
+.album progress::-webkit-progress-bar{background:#ffffff38}
+.album dialog,.album select{background:#272221}
+@media(max-width:620px){.album .cards{grid-template-columns:1fr}}
+.aqua dialog{background:#eff9ff}
 .aqua{--bg:radial-gradient(ellipse at 85% 90%,#d6f6e3,transparent 52%),linear-gradient(140deg,#f9fcff,#c7ecf6 48%,#f4fcff);--edge:#abcbd4;--shadow:inset 0 2px white,inset 0 -2px 3px #6396a230,0 3px 6px #08445435}
 .aqua .card{position:relative;padding:16px 14px 22px;color:#19425c;background:linear-gradient(#fff,#e9f0f2 48%,#fff 85%,#d6e3e8);border:6px solid #f6fcff;border-radius:25px;box-shadow:inset 0 2px 5px #214c653b,0 2px 3px #7897a1,0 8px 16px #255a742e}
 .aqua .card.current{border:6px solid #15c3ed;box-shadow:inset 0 3px 5px #38738d4d,0 3px 1px #008aba,0 8px 18px #00789242}

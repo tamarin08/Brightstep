@@ -14,8 +14,8 @@ partial class Brightstep {
  var sets=new[]{"math|algebra|geometry|calculus|statistics","art|design|draw|paint","history|geography|world","language|spanish|french|german|english","ecology|biology|nature|environment","film|cinema|video"};
  for(int i=0;i<sets.Length;i++)if(System.Text.RegularExpressions.Regex.IsMatch(title,@"\b("+sets[i]+@")\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return glyph[i];
  return "\uE70F";}
- static int radius {get{return new[]{0,14,3,0,22,15}[style];}}
- static string Muted {get{return new[]{"#505364","#285B70","#735D48","#9ABDA8","#536C81","#C8BEDF"}[style];}}
+ static int radius {get{return new[]{0,14,3,0,22,15,16}[style];}}
+ static string Muted {get{return new[]{"#505364","#285B70","#735D48","#9ABDA8","#536C81","#C8BEDF","#E8E1D9"}[style];}}
  static TextBlock Glyph(Panel p,string s,int size,string col){
  var t=Label(p,s,size,col);t.FontFamily=new FontFamily("Segoe MDL2 Assets");t.FontWeight=FontWeights.Normal;return t;}
  static Brush Water(){
@@ -30,7 +30,7 @@ partial class Brightstep {
  g.GradientStops.Add(new GradientStop(primary?Color.FromRgb(0,119,166):Color.FromArgb(217,232,248,255),.48));
  g.GradientStops.Add(new GradientStop(primary?Color.FromRgb(0,80,129):Color.FromArgb(195,201,232,248),.5));return g;}
  void GlassCard(Button tile,int i,string title,string detail,int done,int total,string symbol){
- tile.Background=album?Vertical("#CEFFFFFF","#88ECF5FF"):Pane(false);
+ tile.Background=Pane(false);
  tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
  tile.Padding=new Thickness(16,15,16,17);
  var stack=new StackPanel();tile.Content=stack;
@@ -93,6 +93,17 @@ partial class Brightstep {
  var bar=new Border{Background=Raw(col),RenderTransform=new ScaleTransform(fraction,1)};
  Grow(bar,fraction);segment.Children.Add(bar);}}
  void DrawCard(Button tile,int i,string title,string detail,int done,int total,string symbol){
+ if(album){
+ tile.Background=Vertical("#362C2927","#651B1818");tile.Padding=new Thickness(19,15,19,17);
+ tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;var row=new StackPanel();tile.Content=row;
+ var heading=new DockPanel();row.Children.Add(heading);
+ Label(heading,total==0?"+":(i+1).ToString("00"),15,pink);
+ var status=Label(heading,total==0?"":done+" / "+total,14,Muted);status.HorizontalAlignment=HorizontalAlignment.Right;
+ var titleText=Label(row,title,25,ink,5);titleText.FontFamily=new FontFamily("Georgia");
+ var nextText=Label(row,detail,15,Muted,5);
+ foreach(var text in new[]{titleText,nextText}){text.TextWrapping=TextWrapping.NoWrap;text.TextTrimming=TextTrimming.CharacterEllipsis;}
+ if(total>0)Progress(row,done,total,"#FFCE7C","#48FFFFFF");
+ tile.ToolTip=title+" · "+detail;System.Windows.Automation.AutomationProperties.SetName(tile,title);return;}
  if(aero){GlassCard(tile,i,title,detail,done,total,symbol);return;}bool add=total==0;bool light=style==4;
  string fg=light?ink:style==3?"#A8F4BD":style==2?"#FFF2CE":"White";
  var content=new Grid();tile.Content=content;
@@ -135,8 +146,8 @@ partial class Brightstep {
  void Brand(Panel parent){
  var row=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
  parent.Children.Add(new Viewbox{Child=row,StretchDirection=StretchDirection.DownOnly,HorizontalAlignment=HorizontalAlignment.Left,Height=36});
- Brush fill=Raw(new[]{"#CC006B","#007DB3","#A34428","#80EDAB","#009DC4","#FFB45F"}[style]);
- if(album)fill=Vertical("#FFBB28","#CA6100");
+ Brush fill=Raw(new[]{"#CC006B","#007DB3","#A34428","#80EDAB","#009DC4","#FFB45F","#FFCE7C"}[style]);
+ if(album)fill=Paint(pink);
  else if(style==1)fill=Vertical("#00ABE4","#004875");
  else if(aqua)fill=Vertical("#008FC3","#289D67");
  else if(style==5)fill=Vertical("#FFD476","#FF8398");
@@ -151,7 +162,7 @@ partial class Brightstep {
  var r=Row(line,0);DockPanel.SetDock(r,Dock.Right);Theme(r);}
  Brand(line);
  if(library||home){
- string label=home?new[]{"today","Today","Today’s study","~/today","Today","Today"}[style]:new[]{"my courses","My courses","My library","~/courses","Course channels","My courses"}[style];
+ string label=home?new[]{"today","Today","Today’s study","~/today","Today","Today","Today"}[style]:new[]{"my courses","My courses","My library","~/courses","Course channels","My courses","My library"}[style];
  var h=Label(page,label,style==0?57:style==3?34:40,ink);
  if(style==2)h.FontStyle=FontStyles.Italic;
  if(style==2||style==4)h.TextAlignment=TextAlignment.Center;
@@ -172,7 +183,7 @@ partial class Brightstep {
  var x=lesson;var c=course;
  var panel=Box(page,null,19);var edge=(Border)panel.Parent;
  edge.Margin=Gap(9);edge.CornerRadius=new CornerRadius(radius);
- edge.Background=aero?Glass("#F9FFFFFF","#D9ECFAFF"):style==0?Raw(metro[db.current%6]):style==2?Raw("#FFFCF7"):style==3?Raw("#132A20"):style==4?Finish("",""):Landscape(db.current,false);
+ edge.Background=album?Raw("#60242120"):aero?Glass("#F9FFFFFF","#D9ECFAFF"):style==0?Raw(metro[db.current%6]):style==2?Raw("#FFFCF7"):style==3?Raw("#132A20"):style==4?Finish("",""):Landscape(db.current,false);
  if(style==5){panel.Background=Raw("#D6221838");panel.Margin=new Thickness(-9);var inside=Box(panel,null,12);panel=inside;}
  if(desk){edge.BorderBrush=Raw(aqua?"#78C9E5":"#A34830");edge.BorderThickness=new Thickness(aqua?1:3,1,1,1);}if(aqua||aero)Frost(edge);string fg=desk||aero?ink:style==3?"#9AF5BB":"White";
  int done=c.lessons.Count(a=>a.done);
@@ -180,7 +191,7 @@ partial class Brightstep {
  Label(panel,x.title,style==3?27:32,fg,7);
  Label(panel,x.type+"    ·    "+x.minutes+" min"+(String.IsNullOrWhiteSpace(x.unit)?"":"    ·    "+x.unit),15,fg,3);
  var r=Row(panel,16);
- string actionColor=new[]{"#22152D","#075983","#4B251E","#204936","#315872","#4B3566"}[style];
+ string actionColor=new[]{"#22152D","#075983","#4B251E","#204936","#315872","#4B3566","#35FFFFFF"}[style];
  Btn(r,x.done?"Review  →":"Start  →",FocusView,desk||aero?pink:"White",desk||aero?"White":ink,17);
  if(!x.done)Btn(r,"Mark done",()=>Toggle(x),desk?"#EFEFF2":actionColor,desk||aero?ink:"White");
  Btn(r,"Remind me",Schedule,desk?"#EFEFF2":actionColor,desk||aero?ink:"White");
