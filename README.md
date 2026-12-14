@@ -34,3 +34,12 @@ Browse the example libraries for [Metro](preview.png), [Aero](aero.png), [Litera
 Literary Chic and Aqua Lab offer grid and list layouts. The Up next panel opens an unfinished activity directly when the current one has been completed. The paper stack and controls are native WPF elements. No extra asset downloads are needed.
 
 All six themes have brief page transitions, progress animation and completion feedback. Choose Reduce motion in Appearance to turn them off. Brightstep also respects the Windows client-area animation preference.
+## macOS and Linux
+
+Download your platform artifact from [Desktop builds](https://github.com/tamarin08/Brightstep/actions/workflows/desktop.yml). Unzip the outer GitHub artifact. On macOS unpack the inner ZIP and open Brightstep.app. Apple silicon uses arm64 and Intel uses x64. The builds are ad hoc signed, without Apple notarization. On Debian or Ubuntu install the matching .deb with the graphical package installer. The portable tarball requires a distribution with working Chromium sandbox support.
+
+The ports use Electron. From desktop/ with Node 24 run npm ci, npm test, npm start or npm run package. The agent interface is available with /Applications/Brightstep.app/Contents/MacOS/Brightstep --bright guide or brightstep --bright guide on Linux. In a checkout use node desktop/core.cjs guide. Libraries live in ~/Library/Application Support/Brightstep on Mac or $XDG_DATA_HOME/Brightstep (default ~/.local/share/Brightstep) on Linux. Export and import individual course JSON files to transfer learning history. The ports use clipboard reminders and have visual differences from Windows.
+
+## Album
+
+Open Theme and select Album to pick a local image folder. Use JPEG or PNG for portability. Arrows switch images. Brightstep remembers the current file locally. No photos are sent to a server. The optional starter folder contains [five CC BY 4.0 images by 아사달](desktop/album/CREDITS.txt). The app applies a softening filter, crop and tint at display time. Keep desktop/album beside Brightstep.exe for the Windows starter set.
