@@ -20,3 +20,11 @@ Remind me uses the installed Foul Imp agent when add_task is enabled. Choose a d
 See [AGENTS.md](AGENTS.md) for the local JSON command interface, schema and teaching workflow. Build produces both Brightstep.exe and bright.exe. The outline shows completion and optional scores together.
 
 The Theme menu previews Frutiger Metro, Frutiger Aero, Literary Chic, Digital Terminal, Aqua Lab · Technozen and Afterglow. The selection persists in theme.txt. Use AI guide on My courses or run bright.exe guide to get a self-contained introduction.
+
+## Appearance
+
+Choose Theme or press Ctrl+T from My courses or Today. Escape or a click outside the gallery dismisses it. Escape from a lesson returns to Today. Responses and notes display their word count and save status. The gallery adapts the illustrated choices, active indicator, and hover behavior from Onion Type's AestheticPicker, ThemeArt and studio styles for WPF. All artwork renders offline.
+
+![Theme gallery](themes.png)
+
+Browse the example libraries for [Metro](preview.png), [Aero](aero.png), [Literary Chic](literary.png), [Digital Terminal](terminal.png), [Aqua Lab](aqua.png) and [Afterglow](afterglow.png). The preview courses are test fixtures.
