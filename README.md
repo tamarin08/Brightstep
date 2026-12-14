@@ -28,3 +28,9 @@ Choose Theme or press Ctrl+T from My courses or Today. Escape or a click outside
 ![Theme gallery](themes.png)
 
 Browse the example libraries for [Metro](preview.png), [Aero](aero.png), [Literary Chic](literary.png), [Digital Terminal](terminal.png), [Aqua Lab](aqua.png) and [Afterglow](afterglow.png). The preview courses are test fixtures.
+
+## Study desk and motion
+
+Literary Chic and Aqua Lab offer grid and list layouts. The Up next panel opens an unfinished activity directly when the current one has been completed. The paper stack and controls are native WPF elements. No extra asset downloads are needed.
+
+All six themes have brief page transitions, progress animation and completion feedback. Choose Reduce motion in Appearance to turn them off. Brightstep also respects the Windows client-area animation preference.

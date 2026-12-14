@@ -48,7 +48,7 @@ partial class Brightstep:Window {
  static Button Btn(Panel p,string s,Action click,string bg=ink,string fg="White",int size=16){
  var b=new Button{Content=new TextBlock{Text=s,TextWrapping=TextWrapping.Wrap},Padding=new Thickness(17,10,17,11),Margin=new Thickness(0,0,7,7),BorderThickness=new Thickness(0),Background=Paint(bg),Foreground=Paint(fg),FontSize=size,Cursor=System.Windows.Input.Cursors.Hand};
  if(night&&(bg==ink||bg==pink||bg=="White"))b.Foreground=Raw("#151625");
- if(aero){b.Background=Crystal(fg=="White");b.Foreground=fg=="White"?Brushes.White:Raw("#093D53");} StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
+ if(aero){b.Background=Crystal(fg=="White");b.Foreground=fg=="White"?Brushes.White:Raw("#093D53");} if(desk){b.FontFamily=new FontFamily("Segoe UI");if(bg==pink)b.Background=Glass(aqua?"#169FBE":"#AB5035",aqua?"#007096":"#903A25");} StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
  static void Safe(Action a){try{a();}catch(Exception e){MessageBox.Show(e.Message,"Brightstep");}}
  static TextBox Field(Panel p,string name,string value,int height=38){
  Label(p,name,15,Muted,16);
@@ -80,7 +80,7 @@ partial class Brightstep:Window {
  Title="Brightstep";UseLayoutRounding=true;var area=SystemParameters.WorkArea;Width=Math.Min(1060,area.Width*.94);Height=Math.Min(830,area.Height*.94);MinWidth=390;MinHeight=365;Background=Paint(paper);FontFamily=new FontFamily("Segoe UI");WindowStartupLocation=WindowStartupLocation.CenterScreen;
  var dock=new DockPanel{Background=Paint(paper)};surface=dock;root=new Grid();root.Children.Add(dock);Content=root;PreviewKeyDown+=KeyboardNavigationHandler;var pref=Path.Combine(folder,"theme.txt");style=File.Exists(pref)?Math.Max(0,Array.IndexOf(names,File.ReadAllText(pref))):0;
  var stripe=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Height=7};
- ribbon=stripe;
+ ribbon=stripe;calm=File.Exists(Path.Combine(folder,"reduced-motion"));
  DockPanel.SetDock(stripe,Dock.Top);dock.Children.Add(stripe);
  page=new StackPanel{Margin=new Thickness(44,18,44,50),MaxWidth=1120};
  scroll=new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dock.Children.Add(scroll);ApplyTheme();
@@ -95,7 +95,7 @@ partial class Brightstep:Window {
  void Start(string title){
  studying=dashboard=browsing=false;page.Children.Clear();scroll.ScrollToTop();
  page.MaxWidth=title=="my courses"?1120:title=="today"?990:795;
- Masthead(title);}
+ if(desk)DeskTop(title);else Masthead(title);Reveal(page);}
  void Home(){
  if(db.courses.Count==0){LibraryView();return;}
  Start("today");
@@ -131,12 +131,12 @@ partial class Brightstep:Window {
  x.done=!x.done;
  if(!x.done)db.step=course.lessons.IndexOf(x);
  else if(x==lesson){int i=course.lessons.FindIndex(a=>!a.done);if(i>=0)db.step=i;}
- Save();Home();}
+ Save();Home();Notice(x.done?"✓   Activity complete":"Activity reopened");}
  void FocusView(){
  Start(lesson.title);studying=true;var x=lesson;
  Btn(Row(page),"← Today",Home,"#EFEFF2",ink).ToolTip="Return to outline   ·   Esc";
  Label(page,course.title+"   ·   "+x.type+"   ·   "+x.minutes+" min",18,pink,12);
- var sheet=Box(page,"#F6F6F8",20);var frame=(Border)sheet.Parent;frame.Margin=Gap(16);frame.CornerRadius=new CornerRadius(radius);
+ var sheet=Box(page,"#F6F6F8",20);var frame=(Border)sheet.Parent;frame.Margin=Gap(16);frame.CornerRadius=new CornerRadius(desk?(aqua?12:6):radius);
  var reading=Label(sheet,x.instructions,style==2?21:19,ink);reading.LineHeight=30;
  if(Link(x.url))Btn(Row(page),"open "+new Uri(x.url).Host+"  ↗",()=>Process.Start(new ProcessStartInfo(new Uri(x.url).AbsoluteUri){UseShellExecute=true}),pink).ToolTip=x.url;
  if(!String.IsNullOrWhiteSpace(x.rubric))Label(sheet,"Self-check   /   "+x.rubric,16,Muted,16);
@@ -191,7 +191,7 @@ partial class Brightstep:Window {
  surface.Background=Backdrop();scroll.Background=style==5?Raw("#94120E29"):Brushes.Transparent;
  FontFamily=new FontFamily(typefaces[style]);
  TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
- ribbon.Children.Clear();ribbon.Height=style==0?6:3;
+ ribbon.Children.Clear();ribbon.Height=desk?0:style==0?6:3;
  foreach(var c in style==0?colors:new[]{tones[style]})ribbon.Children.Add(new Border{Background=Raw(c)});}
  void Switch(int n){
  File.WriteAllText(Path.Combine(folder,"theme.txt"),names[n]);
@@ -200,10 +200,10 @@ partial class Brightstep:Window {
  var border=new FrameworkElementFactory(typeof(Border));
  border.SetBinding(Border.BackgroundProperty,new System.Windows.Data.Binding("Background"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
  border.SetBinding(Border.PaddingProperty,new System.Windows.Data.Binding("Padding"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
- border.SetValue(Border.CornerRadiusProperty,new CornerRadius(radius));
+ border.SetValue(Border.CornerRadiusProperty,new CornerRadius(desk?(aqua?12:6):radius));
  {
- border.SetValue(Border.BorderThicknessProperty,new Thickness(style==4?2:1));
- border.SetValue(Border.BorderBrushProperty,aero?Raw("#F0FFFFFF"):style==4?Raw("#B2CEDB"):Brushes.Transparent);
+ border.SetValue(Border.BorderThicknessProperty,new Thickness((b.Background==Brushes.Transparent||b.Background.ToString()=="#00FFFFFF")?0:1));
+ border.SetValue(Border.BorderBrushProperty,aero?Raw("#F0FFFFFF"):desk?Raw(aqua?"#AACFDC":"#DECFBD"):Brushes.Transparent);
  border.Name="shell";}
  var content=new FrameworkElementFactory(typeof(ContentPresenter));
  content.SetBinding(FrameworkElement.HorizontalAlignmentProperty,new System.Windows.Data.Binding("HorizontalContentAlignment"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
@@ -212,12 +212,12 @@ partial class Brightstep:Window {
  {
  foreach(var prop in new[]{UIElement.IsMouseOverProperty,UIElement.IsKeyboardFocusWithinProperty}){
  var trigger=new Trigger{Property=prop,Value=true};
- trigger.Setters.Add(new Setter(Border.BorderBrushProperty,Raw(style==3?"#92FFBF":style==5?"#FFD196":"#00B4F1"),"shell"));template.Triggers.Add(trigger);}} b.Template=template;
+ trigger.Setters.Add(new Setter(Border.BorderBrushProperty,Raw(style==2?"#AD5737":style==3?"#92FFBF":style==5?"#FFD196":"#00B4F1"),"shell"));template.Triggers.Add(trigger);}} b.Template=template;
  b.RenderTransformOrigin=new Point(.5,.5);
  var zoom=new ScaleTransform();b.RenderTransform=zoom;
- Action<double> scale=value=>{if(!SystemParameters.ClientAreaAnimation)return;
- var motion=new System.Windows.Media.Animation.DoubleAnimation(value,TimeSpan.FromMilliseconds(105));
- zoom.BeginAnimation(ScaleTransform.ScaleXProperty,motion);zoom.BeginAnimation(ScaleTransform.ScaleYProperty,motion);};
+ Action<double> scale=value=>{if(!motion)return;
+ var tween=new System.Windows.Media.Animation.DoubleAnimation(value,TimeSpan.FromMilliseconds(105));
+ zoom.BeginAnimation(ScaleTransform.ScaleXProperty,tween);zoom.BeginAnimation(ScaleTransform.ScaleYProperty,tween);};
  b.MouseEnter+=(o,e)=>scale(style==4?1.027:1.012);b.MouseLeave+=(o,e)=>scale(1);
  b.PreviewMouseDown+=(o,e)=>scale(.974);b.PreviewMouseUp+=(o,e)=>scale(1);}
  bool browsing,managing;
@@ -234,7 +234,7 @@ partial class Brightstep:Window {
  void LibraryView(){
  Start("my courses");dashboard=browsing=true;
  var count=db.courses.Count;
- LibraryHeader(count);
+ if(desk)StudyDesk(count);else LibraryHeader(count);
  var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=3,Margin=Gap(16)};
  page.Children.Add(grid);
  page.SizeChanged-=ResizeCards;cards=grid;page.SizeChanged+=ResizeCards;SetColumns(page.ActualWidth);
@@ -245,22 +245,22 @@ partial class Brightstep:Window {
  tile.Margin=new Thickness();tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
  var next=c.lessons.FirstOrDefault(z=>!z.done);
  string detail=next==null?"Complete   ✓":(aero||style==5?"Next  ·  "+next.title:done+" of "+c.lessons.Count+" complete");
- DrawCard(tile,i%6,c.title,detail,done,c.lessons.Count,CourseIcon(c.title));
+ Reveal(slot,i+1);if(desk)DeskCourse(tile,i,c,done);else DrawCard(tile,i%6,c.title,detail,done,c.lessons.Count,CourseIcon(c.title));
  if(style==3)TerminalRow(tile,i,c,done);
  var tools=Row(slot,2);tools.Visibility=managing?Visibility.Visible:Visibility.Collapsed;
  Btn(tools,"remove",()=>{if(MessageBox.Show("Remove "+c.title+" and its notes? Export first to keep a copy.","Brightstep",MessageBoxButton.YesNo)==MessageBoxResult.Yes){db.courses.Remove(c);db.current=db.step=0;Save();LibraryView();}},paper,"#606570",14);}
- if(count<6){
+ if(!desk&&count<6){
  AddCard(grid,"create","Build a course by hand",()=>Edit(null),"#0087BD","#00539A");
  AddCard(grid,"import","Paste AI output or load JSON",Import,"#D81280","#9B0053");}
  }
  System.Windows.Controls.Primitives.UniformGrid cards;
  void SetColumns(double w){
  int n=db.courses.Count;
- cards.Columns=w<535||style==3&&n>0?1:n==0||w<820?2:3;}
+ cards.Columns=desk?(compactList||w<605?1:2):w<535||style==3&&n>0?1:n==0||w<820?2:3;}
  void ResizeCards(object o,SizeChangedEventArgs e){SetColumns(e.NewSize.Width);}
  void AddCard(Panel grid,string title,string detail,Action action,string a,string b){
  bool create=title=="create";
- var btn=Btn(grid,"",action);btn.Margin=new Thickness(0,0,12,16);btn.VerticalAlignment=VerticalAlignment.Top;
+ var btn=Btn(grid,"",action);Reveal(btn,create?1:2);btn.Margin=new Thickness(0,0,12,16);btn.VerticalAlignment=VerticalAlignment.Top;
  if(style==3&&db.courses.Count>0){btn.Content=create?"+  NEW COURSE":"↓  IMPORT JSON";return;}
  DrawCard(btn,create?1:0,create?"Create a course":"Import a course",create?"Write your own lessons":"Paste AI output or open JSON",0,0,create?"\uE710":"\uE896");}
  void Edit(Course original,Course imported=null){
@@ -346,12 +346,15 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
  ((UIElement)v.Content).UpdateLayout();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(v.Content as Visual);
  var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(args[1]))png.Save(f);
- File.Delete(Path.Combine(folder,"theme.txt"));File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
+ if(args.Contains("animation")){motionTest=true;calm=false;for(int n=0;n<6;n++){style=n;v.ApplyTheme();v.LibraryView();if(!v.page.HasAnimatedProperties)throw new Exception("Missing page animation");v.Home();v.Gallery();v.Dismiss();v.FocusView();}calm=true;var b=new Border();Reveal(b);if(b.HasAnimatedProperties||b.Opacity!=1)throw new Exception("Reduced motion failed");motionTest=false;}File.Delete(Path.Combine(folder,"theme.txt"));File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
  using(var mutex=new System.Threading.Mutex(false,"Local\\BrightstepDesktop")){
  if(!mutex.WaitOne(0)){MessageBox.Show("Brightstep is already open.");return 0;}
  new Application().Run(new Brightstep());}return 0;
  }catch(Exception e){if(args.Contains("--test"))File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"Brightstep");return 1;}}
 }
+
+
+
 
 
 
