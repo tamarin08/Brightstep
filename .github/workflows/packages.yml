@@ -1,6 +1,7 @@
 name: Publish tested packages for 0.4.0
 on:
   push:
+    branches: [main]
     paths: ['.github/workflows/packages.yml']
   workflow_run:
     workflows: ['Brightstep desktop']
@@ -27,10 +28,15 @@ jobs:
           cd files
           test -f Brightstep-Setup.exe && test -f Brightstep-macOS-x64.zip && test -f Brightstep-Linux-x64.deb && test -f Brightstep-Linux-arm64.deb || exit 1
           sha256sum Brightstep-* > SHA256SUMS.txt
-          if gh release view v0.4.0; then
-            if test -f Brightstep-macOS-arm64.zip && ! gh release view v0.4.0 --json assets --jq '.assets[].name' | grep -q arm64.zip; then
-              gh release upload v0.4.0 Brightstep-macOS-arm64.zip SHA256SUMS.txt --clobber
+          release=482133246
+          test "$(gh api repos/$GH_REPO/releases/$release --jq .tag_name)" = v0.4.0
+          for file in Brightstep-*; do
+            if ! gh api repos/$GH_REPO/releases/$release/assets --jq '.[].name' | grep -Fxq "$file"; then
+              gh api "https://uploads.github.com/repos/$GH_REPO/releases/$release/assets?name=$file" -H "Content-Type: application/octet-stream" --input "$file" --silent
             fi
-          else
-            gh release create v0.4.0 * --target "$(gh api repos/$GH_REPO/actions/runs/49363904738 --jq .head_sha)" --title "Brightstep 0.4.0" --notes "Syllabus and standalone HTML, course sharing and preview, one-word themes, refreshed Aqua and independent Album with Lake McDonald. Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Only completed builds are listed."
+          done
+          if ! gh api repos/$GH_REPO/releases/$release/assets --jq '.[].name' | grep -Fxq SHA256SUMS.txt; then
+            gh api "https://uploads.github.com/repos/$GH_REPO/releases/$release/assets?name=SHA256SUMS.txt" -H "Content-Type: text/plain" --input SHA256SUMS.txt --silent
+          elif test -f Brightstep-macOS-arm64.zip; then
+            gh release upload v0.4.0 SHA256SUMS.txt --clobber
           fi
