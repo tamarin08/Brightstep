@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brightstep · Offline self-study</title><link rel="icon" href="brightstep.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#191825;font:17px/1.55 system-ui,sans-serif;border-top:6px solid;border-image:linear-gradient(90deg,#cb006a 20%,#ffab00 20% 40%,#80b501 40% 60%,#00aced 60% 80%,#8038ae 80%) 1}
+main{max-width:1270px;padding:0 5%;margin:auto}header,footer,nav,b{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}header,footer{justify-content:space-between;padding:24px 0}b{font-size:24px;gap:9px}a{color:inherit;text-underline-offset:4px}a:hover{color:#ae005b}article{display:grid;grid-template-columns:4fr 5fr;gap:6%;align-items:center;padding:6vh 0 9vh}h1{font-size:clamp(50px,5.6vw,83px);line-height:1.01;letter-spacing:-.065em;margin:0;font-weight:620}span{color:#bf0066}p{max-width:40ch;color:#505165;font-size:19px;margin:26px 0}.cta{display:inline-block;color:white;background:#191825;padding:15px 21px;text-decoration:none;font-weight:600}.cta:hover{background:#b60063;color:white}small{display:block;margin-top:12px;color:#56576a}figure{margin:0;min-width:0}figure img{display:block;width:100%;box-shadow:0 16px 48px #24172f1c;border:1px solid #dedde5}figcaption{margin-top:20px;font-size:14px}button{border:none;background:white;font:inherit;padding:7px 10px;cursor:pointer;color:#282637}button[aria-pressed=true],button:hover{background:#fce8f2;color:#9c0052}section,footer{border-top:1px solid #ddd;padding:27px 0}section{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}h2{font-size:21px;margin:0 0 8px}footer{font-size:14px}@media(max-width:800px){article,section{display:block}figure,section div{margin-top:32px}article{padding:24px 0}nav{font-size:14px}}
+</style>
+<main><header><b><img width="38" src="brightstep.svg" alt="">Brightstep</b><nav><a href="#downloads">Downloads</a><a href="https://github.com/tamarin08/Brightstep">GitHub ↗</a></nav></header>
+<article><div><h1>Study at<br>your pace<span>.</span></h1>
+<p>Keep up to six courses on your computer. Pick a reading or assignment, take notes, and come back right where you left off.</p>
+<a class="cta" href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe">Download for Windows ↓</a>
+<small>Free · Works offline · No account required</small></div>
+<figure><a id="full" href="preview.png"><img id="shot" src="preview.png" width="1120" style="aspect-ratio:1120/920" alt="Brightstep on Windows in Frutiger Metro"></a>
+<figcaption>Windows themes · Select a preview to enlarge it
+<div><button aria-pressed="true" data-file="preview.png">Frutiger Metro</button><button aria-pressed="false" data-file="aero.png">Aero</button><button aria-pressed="false" data-file="aqua.png">Aqua Lab</button><button aria-pressed="false" data-file="literary.png">Literary Chic</button><button aria-pressed="false" data-file="terminal.png">Terminal</button><button aria-pressed="false" data-file="afterglow.png">Afterglow</button><button aria-pressed="false" data-file="album.png">Album</button></div></figcaption></figure></article>
+<section id="downloads"><div><h2>Windows 10 &amp; 11</h2><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe">Installer (.exe)</a><small>Unsigned · Requires .NET Framework 4.8</small></div>
+<div><h2>macOS</h2><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-arm64.zip">Apple silicon</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-x64.zip">Intel</a><small>Ad hoc signed · Not notarized</small></div>
+<div><h2>Linux</h2><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.deb">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.deb">ARM64 .deb</a><small><a href="https://github.com/tamarin08/Brightstep/releases/latest">Portable builds and checksums</a></small></div></section>
+<footer><a href="https://github.com/tamarin08/Brightstep/blob/main/AGENTS.md">Course authoring guide</a><a href="CREDITS.txt">Artwork by 아사달 · CC BY 4.0</a><a href="https://github.com/tamarin08/Brightstep/blob/main/LICENSE">The Unlicense</a></footer></main>
+<script>
+const buttons=document.querySelectorAll('button');
+for(const b of buttons)b.onclick=()=>{
+ for(const item of buttons)item.setAttribute('aria-pressed',item===b);
+ document.querySelector('#full').href=document.querySelector('#shot').src=b.dataset.file;
+ document.querySelector('#shot').alt='Brightstep on Windows in '+b.textContent;
+}
+</script></html>

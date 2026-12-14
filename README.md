@@ -1,5 +1,9 @@
 # Brightstep
 
+[Website](https://tamarin08.github.io/Brightstep/) · [Windows installer](https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe) · [All downloads](https://github.com/tamarin08/Brightstep/releases/latest) · [Unlicense](LICENSE)
+
+Build the per-user Windows installer with Inno Setup 6 using setup.iss after running build.ps1. See [NOTICE](NOTICE) for third-party credits.
+
 A portable offline self-study app for Windows 10/11 with .NET Framework 4.8. Run Brightstep.exe or build from source with .\build.ps1 in PowerShell. Run .\Brightstep.exe --test preview.png to exercise a temporary library and render the dashboard.
 
 ![Six-course example](preview.png)
