@@ -1,0 +1,42 @@
+name: Publish tested packages for 0.3.0
+on:
+  push:
+    paths: ['.github/workflows/packages.yml']
+  workflow_run:
+    workflows: ['Brightstep desktop']
+    types: [completed]
+permissions:
+  actions: read
+  contents: write
+concurrency: brightstep-030
+jobs:
+  packages:
+    if: github.event_name == 'push' || github.event.workflow_run.id == 49359014901 || github.event.workflow_run.id == 49357877774
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49359014901
+          github-token: ${{ github.token }}
+          path: files
+          merge-multiple: true
+      - if: github.event.workflow_run.id == 49357877774
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 49357877774
+          github-token: ${{ github.token }}
+          name: Brightstep-darwin-arm64
+          path: files
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd files
+          sha256sum Brightstep-* > SHA256SUMS.txt
+          if gh release view v0.3.0; then
+            if test -f Brightstep-macOS-arm64.zip && ! gh release view v0.3.0 --json assets --jq '.assets[].name' | grep -q arm64.zip; then
+              gh release upload v0.3.0 Brightstep-macOS-arm64.zip SHA256SUMS.txt --clobber
+            fi
+          else
+            gh release create v0.3.0 * --target "$(gh api repos/$GH_REPO/actions/runs/49359014901 --jq .head_sha)" --title "Brightstep 0.3.0" --notes "Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Only completed builds are listed."
+          fi
