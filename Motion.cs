@@ -14,6 +14,23 @@ partial class Brightstep {
  static DoubleAnimation Ease(double from,double to,int ms,int delay=0){
  return new DoubleAnimation(from,to,TimeSpan.FromMilliseconds(ms)){
  BeginTime=TimeSpan.FromMilliseconds(delay),EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop};}
+ static void AquaSpring(Button b,ScaleTransform zoom){
+ bool pressed=false;
+ Action update=()=>{
+ if(!motion)return;
+ bool over=b.IsMouseOver||b.IsKeyboardFocusWithin;
+ double target=pressed?.958:over?1.023:1;
+ var tween=new DoubleAnimation(target,TimeSpan.FromMilliseconds(pressed?85:over?410:270)){
+ EasingFunction=pressed?(IEasingFunction)new QuadraticEase{EasingMode=EasingMode.EaseOut}:
+ new ElasticEase{Oscillations=1,Springiness=4.2,EasingMode=EasingMode.EaseOut}};
+ zoom.BeginAnimation(ScaleTransform.ScaleXProperty,tween);
+ zoom.BeginAnimation(ScaleTransform.ScaleYProperty,tween);};
+ b.MouseEnter+=(o,e)=>update();b.MouseLeave+=(o,e)=>{pressed=false;update();};
+ b.IsKeyboardFocusWithinChanged+=(o,e)=>{pressed=false;update();};
+ b.PreviewMouseLeftButtonDown+=(o,e)=>{pressed=true;update();};
+ b.PreviewMouseLeftButtonUp+=(o,e)=>{pressed=false;update();};
+ b.PreviewKeyDown+=(o,e)=>{if(e.Key==System.Windows.Input.Key.Space&&!e.IsRepeat){pressed=true;update();}};
+ b.PreviewKeyUp+=(o,e)=>{if(e.Key==System.Windows.Input.Key.Space){pressed=false;update();}};}
  static void Reveal(FrameworkElement e,int order=0){
  if(!motion)return;
  int delay=order*29;
@@ -22,8 +39,9 @@ partial class Brightstep {
  var fade=Ease(0,1,210,delay);fade.FillBehavior=FillBehavior.HoldEnd;
  e.BeginAnimation(UIElement.OpacityProperty,fade);
  bool horizontal=style==0||style==3;
- movement.BeginAnimation(horizontal?TranslateTransform.XProperty:TranslateTransform.YProperty,
- Ease(new double[]{22,13,8,-10,16,12,10}[style],0,style==3?150:340,delay));}
+ var slide=Ease(new double[]{22,13,8,-10,16,12,10}[style],0,style==3?150:aqua?445:340,delay);
+ if(aqua)slide.EasingFunction=new BackEase{Amplitude=.65,EasingMode=EasingMode.EaseOut};
+ movement.BeginAnimation(horizontal?TranslateTransform.XProperty:TranslateTransform.YProperty,slide);}
  static void Grow(FrameworkElement e,double percent){
  e.RenderTransformOrigin=new Point(0,.5);
  var t=new ScaleTransform(percent,1);e.RenderTransform=t;

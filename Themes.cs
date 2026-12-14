@@ -78,10 +78,6 @@ partial class Brightstep {
  var brush=new DrawingBrush(group){Stretch=Stretch.Fill};brush.Freeze();return brush;}
  static Brush Backdrop(){
  if(aqua)return Mist();if(desk)return DeskBg();if(aero)return Water();if(style==5)return Landscape(1,true);
- if(style==4){
- var g=new DrawingGroup();using(var d=g.Open()){
- d.DrawRectangle(Raw("#F8FAFB"),null,new Rect(0,0,4,4));d.DrawRectangle(Raw("#E8EDF0"),null,new Rect(0,3,4,1));}
- return new DrawingBrush(g){TileMode=TileMode.Tile,ViewportUnits=BrushMappingMode.Absolute,Viewport=new Rect(0,0,4,4)};}
  return Raw(sheets[style]);}
  static void Progress(Panel p,int done,int total,string col,string track){
  var grid=new Grid{Height=style==3?10:5,Margin=Gap(10)};p.Children.Add(grid);

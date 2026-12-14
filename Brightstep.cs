@@ -219,10 +219,11 @@ partial class Brightstep:Window {
  trigger.Setters.Add(new Setter(Border.BorderBrushProperty,Raw(style==2?"#AD5737":style==3?"#92FFBF":style==5?"#FFD196":"#00B4F1"),"shell"));template.Triggers.Add(trigger);}} b.Template=template;
  b.RenderTransformOrigin=new Point(.5,.5);
  var zoom=new ScaleTransform();b.RenderTransform=zoom;
+ if(aqua){AquaSpring(b,zoom);return;}
  Action<double> scale=value=>{if(!motion)return;
  var tween=new System.Windows.Media.Animation.DoubleAnimation(value,TimeSpan.FromMilliseconds(105));
  zoom.BeginAnimation(ScaleTransform.ScaleXProperty,tween);zoom.BeginAnimation(ScaleTransform.ScaleYProperty,tween);};
- b.MouseEnter+=(o,e)=>scale(style==4?1.027:1.012);b.MouseLeave+=(o,e)=>scale(1);
+ b.MouseEnter+=(o,e)=>scale(1.012);b.MouseLeave+=(o,e)=>scale(1);
  b.PreviewMouseDown+=(o,e)=>scale(.974);b.PreviewMouseUp+=(o,e)=>scale(1);}
  bool browsing,managing;
  static LinearGradientBrush Glass(string top,string bottom){
