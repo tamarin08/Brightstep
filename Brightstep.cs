@@ -159,7 +159,7 @@ partial class Brightstep:Window {
  static int style;
  static bool aero {get{return style==1;}}
  static bool night {get{return style==3||style==5;}}
- static string[] names={"Frutiger Metro","Frutiger Aero","Literary Chic","Digital Terminal","Aqua Lab · Technozen","Afterglow"};
+ static string[] names={"Chromatic","Frutiger Aero","Literary Chic","Digital Terminal","Aqua Lab · Technozen","Afterglow"};
  static string[] sheets={"#FFFFFF","#D6F3FF","#F4F0E7","#0B130F","#EFF4F7","#171631"};
  static string[] tones={"#CE006E","#006492","#984631","#80E9AA","#007BAE","#FFBC73"};
  static string[] typefaces={"Segoe UI","Segoe UI","Georgia","Consolas","Segoe UI","Segoe UI"};

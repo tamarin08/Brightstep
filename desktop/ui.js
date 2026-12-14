@@ -1,6 +1,6 @@
 'use strict'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),out=$('output')
-const names=['Frutiger Metro','Frutiger Aero','Literary Chic','Digital Terminal','Aqua Lab','Afterglow','Album']
+const names=['Chromatic','Frutiger Aero','Literary Chic','Digital Terminal','Aqua Lab','Afterglow','Album']
 const themes=['metro','aero','literary','terminal','aqua','afterglow','album']
 const photos=["08","clock","03","05","06"]
 let preview=null

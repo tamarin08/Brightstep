@@ -23,7 +23,7 @@ Only HTTP and HTTPS links open in the default browser. Check destinations first.
 Remind me uses the installed Foul Imp agent when add_task is enabled. Choose a date and click add to send a one-time task, or copy the text. No automatic sync.
 See [AGENTS.md](AGENTS.md) for the local JSON command interface, schema and teaching workflow. Build produces both Brightstep.exe and bright.exe. The outline shows completion and optional scores together.
 
-The Theme menu previews Frutiger Metro, Frutiger Aero, Literary Chic, Digital Terminal, Aqua Lab · Technozen and Afterglow. The selection persists in theme.txt. Use AI guide on My courses or run bright.exe guide to get a self-contained introduction.
+The Theme menu previews Chromatic, Frutiger Aero, Literary Chic, Digital Terminal, Aqua Lab · Technozen and Afterglow. The selection persists in theme.txt. Use AI guide on My courses or run bright.exe guide to get a self-contained introduction.
 
 ## Appearance
 
@@ -31,7 +31,7 @@ Choose Theme or press Ctrl+T from My courses or Today. Escape or a click outside
 
 ![Theme gallery](themes.png)
 
-Browse the example libraries for [Metro](preview.png), [Aero](aero.png), [Literary Chic](literary.png), [Digital Terminal](terminal.png), [Aqua Lab](aqua.png) and [Afterglow](afterglow.png). The preview courses are test fixtures.
+Browse the example libraries for [Chromatic](preview.png), [Aero](aero.png), [Literary Chic](literary.png), [Digital Terminal](terminal.png), [Aqua Lab](aqua.png) and [Afterglow](afterglow.png). The preview courses are test fixtures.
 
 ## Study desk and motion
 
