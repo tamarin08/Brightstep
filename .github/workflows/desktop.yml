@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15, platform: darwin, arch: arm64}
+          - {os: macos-latest, platform: darwin, arch: arm64}
           - {os: macos-15-intel, platform: darwin, arch: x64}
           - {os: ubuntu-24.04, platform: linux, arch: x64}
           - {os: ubuntu-24.04-arm, platform: linux, arch: arm64}
@@ -106,4 +106,4 @@ jobs:
         run: |
           cd files
           sha256sum Brightstep-* > SHA256SUMS.txt
-          gh release create v0.3.0 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.3.0" --notes "Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."
+          gh release view v0.3.0 --repo "$GITHUB_REPOSITORY" || gh release create v0.3.0 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.3.0" --notes "Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."
