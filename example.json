@@ -1,0 +1,20 @@
+﻿{
+  "title": "Learning to observe",
+  "lessons": [
+    {
+      "unit": "Contours",
+      "type": "reading",
+      "title": "Notice negative space",
+      "minutes": 3,
+      "instructions": "Negative space is the shape around or between objects. Look through the handle of a mug. Describe the shape inside the handle without naming the mug."
+    },
+    {
+      "unit": "Contours",
+      "type": "assignment",
+      "title": "Draw the space inside a handle",
+      "minutes": 8,
+      "instructions": "Draw just the gap inside a mug handle on paper. Compare its height and width to the real gap. Write down one correction.",
+      "rubric": "Identify the gap, match its proportions, and describe a correction."
+    }
+  ]
+}

@@ -17,3 +17,4 @@ Choose import / AI, copy the prompt into ChatGPT, Dot or another assistant, then
 Only HTTP and HTTPS links open in the default browser. Check destinations first. Online resources need connectivity. Completion is manual. Export one course at a time with or without notes and progress. Personal data lives in %LOCALAPPDATA%\Brightstep\library.json with the previous save in library.json.bak. Close the app before restoring a backup.
 
 Remind me uses the installed Foul Imp agent when add_task is enabled. Choose a date and click add to send a one-time task, or copy the text. No automatic sync.
+See [AGENTS.md](AGENTS.md) for the local JSON command interface, schema and teaching workflow. Build produces both Brightstep.exe and bright.exe. The outline shows completion and optional scores together.
