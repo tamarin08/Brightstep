@@ -12,6 +12,7 @@ function check(ok,msg){if(!ok)throw Error(msg)}
 function validLink(url){try{return typeof url==='string'&&/^https?:\/\/[^\s]+$/i.test(url)&&!!new URL(url).hostname}catch{return false}}
 function lesson(raw){
  check(raw&&typeof raw.title==='string'&&raw.title.trim(),'Give each activity a title.')
+ if(raw.steps!=null)check(Array.isArray(raw.steps)&&raw.steps.every(s=>typeof s==='string'),'Invalid steps')
  const l={unit:'',type:'lesson',minutes:10,url:'',instructions:'',notes:'',rubric:'',work:'',feedback:'',score:null,done:false,...raw}
  for(const k of ['unit','instructions','url','rubric','notes','feedback','work'])check(typeof l[k]==='string',k+' must be text.')
  check(types.includes(l.type),'Unknown activity type')
@@ -28,6 +29,7 @@ function course(raw){
 }
 function normalize(db){
  check(Array.isArray(db.courses)&&db.courses.length<=6,'Up to six courses fit in a library.')
+ if(db.scratch!=null)check(typeof db.scratch==='string','Invalid scratchpad')
  db.courses=db.courses.map(course)
  for(const [k,total] of [['current',db.courses.length],['step',db.courses[db.current]?.lessons.length||0]])
  check(Number.isInteger(db[k])&&db[k]>=0&&db[k]<Math.max(total,1),'Invalid library position')
@@ -85,5 +87,6 @@ function run([cmd='help',a,b,c,d]){
 }
 function cli(args){try{console.log(JSON.stringify(run(args)));return 0}catch(e){console.log(JSON.stringify({error:e.message}));return 1}}
 if(require.main===module)process.exitCode=cli(process.argv.slice(2))
-module.exports={cli,load,revision,save,run,validLink,course,guide,example,root,types}
+module.exports={normalize,cli,load,revision,save,run,validLink,course,guide,example,root,types}
+
 

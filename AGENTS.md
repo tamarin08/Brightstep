@@ -2,11 +2,19 @@
 
 Brightstep is an offline Windows, macOS and Linux self-study app. The learner has six course slots. Each course is a sequence of activities grouped by unit. Today shows one activity, plus the outline with completion and optional scores side by side. Focus mode saves work and notes. No account or network is needed.
 
+Start with an established free curriculum that fits the learner's goal. Prefer official lessons, readings, practice sets and quizzes over generating replacement materials. Map the provider's sequence to modules. For each activity, put the provider and specific task in instructions, the verified direct HTTPS lesson or exercise link in url, and a brief offline fallback and self-check in instructions. Keep score and done unset. Flag any login or internet requirements. Never invent links. If you cannot verify a deep link, use a known course page with precise navigation steps or leave url empty. Use original practice only to fill gaps or if the learner asks.
+
+Starting points, not substitutes for lesson links:
+Khan Academy algebra — https://www.khanacademy.org/math/algebra
+Harvard CS50x — https://cs50.harvard.edu/x/
+OpenStax math textbooks — https://openstax.org/subjects/math
+The Odin Project Foundations — https://www.theodinproject.com/paths/foundations/courses/foundations
+
 If you cannot run local commands, ask for topic, level, goal and time budget. Return one raw JSON object the learner can paste into Import / AI. Only the course title, nonempty lessons array and activity titles are required.
 
 {"title":"Observation","lessons":[{"unit":"Shape","type":"assignment","title":"Sketch a cup","minutes":5,"instructions":"Draw a cup. Compare its height and width with the original. Describe one correction.","rubric":"Identify a proportion and explain the change.","url":""}]}
 
-Use lesson, reading, assignment, quiz, project or review. Use 1–1440 whole minutes. Keep the first task short. Include enough material to work offline and a self-check. Optional http or https resources such as Khan Academy open externally. Learners mark completion manually. Never infer completion from a link opening. For tutoring, ask for the current activity and response, then give feedback against its rubric.
+Use lesson, reading, assignment, quiz, project or review. Use 1–1440 whole minutes. Keep the first task short. Include enough material to work offline and a self-check. Resources such as Khan Academy open externally. Learners mark completion manually. Never infer completion from a link opening. For tutoring, ask for the current activity and response, then give feedback against its rubric.
 
 # Brightstep agent interface
 
@@ -36,4 +44,5 @@ next returns the first unfinished activity or position 0 with null lesson. show 
     .\bright.exe summary 2
 
 work and note replace the respective field. grade 2 1 clear clears the score. undo 2 1 reopens an activity. insert 2 1 activity.json puts a single lesson object before position 1. Use length plus one to append. Avoid direct library edits.
+
 

@@ -5,6 +5,7 @@ const argv=process.argv.slice(app.isPackaged?1:2)
 const smoke=argv[0]==='--smoke-test'
 if(smoke)process.env.BRIGHTSTEP_HOME=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'bright-test-'))
 const core=require('./core.cjs')
+if(smoke)app.setPath('userData',core.root)
 if(argv[0]==='--bright'){
  const code=core.cli(argv.slice(1))
  process.stdout.write('',()=>app.exit(code))
@@ -20,8 +21,8 @@ async function wallpaper(cmd){
  if(res.canceled)return null
  pref={folder:res.filePaths[0]}
  }
- if(cmd==='starter')pref={};if(['08','03','05','06','clock'].includes(cmd))pref={name:cmd+'.jpg'}
- const dir=pref.folder||path.join(__dirname,'album')
+ if(!pref.folder)throw Error("Choose a local folder in Album.")
+ const dir=pref.folder
  const files=fs.readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile()&&/\.(png|jpe?g|webp)$/i.test(f.name)).map(f=>f.name).sort()
  if(!files.length)throw Error('Choose a folder of JPG, PNG or WebP images.')
  let i=Math.max(0,files.indexOf(pref.name||'08.jpg'))
@@ -38,7 +39,14 @@ async function wallpaper(cmd){
  throw Error('No readable photos.')
 }
 
- const calls={wallpaper,
+ const calls={wallpaper, backup:async db=>{
+ const {filePath}=await dialog.showSaveDialog(win,{defaultPath:'Brightstep-backup.json'})
+ if(filePath)fs.writeFileSync(filePath,JSON.stringify(core.normalize(db)),{mode:0o600})
+ return !!filePath},
+ restore:async()=>{
+ const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Backup',extensions:['json']}]})
+ if(!r.canceled)return core.normalize(JSON.parse(fs.readFileSync(r.filePaths[0],'utf8').replace(/^\uFEFF/,'')))
+ },
  load:()=>{const db=core.load();return {db,rev:core.revision(db)}},
  init:()=>({credits:fs.readFileSync(path.join(__dirname,'album','CREDITS.txt'),'utf8'),types:core.types,guide:core.guide(),demo:core.example()}),
  save:({db,rev})=>core.save(db,rev),
@@ -68,6 +76,8 @@ async function wallpaper(cmd){
  app.on('window-all-closed',()=>app.quit())
  if(smoke)setTimeout(()=>app.exit(2),40000)
 }
+
+
 
 
 
