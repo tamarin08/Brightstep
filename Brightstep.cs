@@ -83,7 +83,7 @@ partial class Brightstep:Window {
  ribbon=stripe;calm=File.Exists(Path.Combine(folder,"reduced-motion"));
  DockPanel.SetDock(stripe,Dock.Top);dock.Children.Add(stripe);
  page=new StackPanel{Margin=new Thickness(44,18,44,50),MaxWidth=1120};
- scroll=new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dock.Children.Add(scroll);ApplyTheme();
+ scroll=new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dock.Children.Add(scroll);ApplyTheme();AlbumInit();
  dock.SizeChanged+=(o,e)=>Adapt(e.NewSize.Width);
  db=Load();
  if(!testing){
@@ -188,14 +188,14 @@ partial class Brightstep:Window {
  DockPanel surface;
  System.Windows.Controls.Primitives.UniformGrid ribbon;
  void ApplyTheme(){
- surface.Background=Backdrop();scroll.Background=style==5?Raw("#94120E29"):Brushes.Transparent;
+ surface.Background=album?Raw("#77F2FAFF"):Backdrop();scroll.Background=style==5?Raw("#94120E29"):Brushes.Transparent;
  FontFamily=new FontFamily(typefaces[style]);
  TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
  ribbon.Children.Clear();ribbon.Height=desk?0:style==0?6:3;
  foreach(var c in style==0?colors:new[]{tones[style]})ribbon.Children.Add(new Border{Background=Raw(c)});}
  void Switch(int n){
  File.WriteAllText(Path.Combine(folder,"theme.txt"),names[n]);
- style=n;ApplyTheme();if(browsing)LibraryView();else Home();}
+ album=false;wall.Source=null;style=n;ApplyTheme();if(browsing)LibraryView();else Home();}
  static void StyleButton(Button b){
  var border=new FrameworkElementFactory(typeof(Border));
  border.SetBinding(Border.BackgroundProperty,new System.Windows.Data.Binding("Background"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
@@ -343,7 +343,7 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  if(args.Contains("empty"))v.db.courses.Clear();
  if(args.Contains("six")){foreach(var name in new[]{"Visual design","World history","Spanish","Ecology","Creative writing"}){var extra=Sample();extra.title=name;string[] topics={"Balance a layout","Trace a trade route","Introduce yourself","Map a food web","Write an opening line"};foreach(var item in extra.lessons)item.title=topics[v.db.courses.Count-1];v.db.courses.Add(extra);}}
  if(args.Contains("six")){for(int k=0;k<6;k++)for(int j=0;j<new[]{1,3,2,0,4,1}[k];j++)v.db.courses[k].lessons[j].done=true;v.LibraryView();}else if(args.Contains("focus"))v.FocusView();else v.Home();
- if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
+ if(args.Contains("album")){v.PickAlbum(true);v.Photo(1);File.Delete(v.AlbumFile);}if(args.Contains("gallery"))v.Gallery();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
  ((UIElement)v.Content).UpdateLayout();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(v.Content as Visual);
  var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(args[1]))png.Save(f);
  if(args.Contains("animation")){motionTest=true;calm=false;for(int n=0;n<6;n++){style=n;v.ApplyTheme();v.LibraryView();if(!v.page.HasAnimatedProperties)throw new Exception("Missing page animation");v.Home();v.Gallery();v.Dismiss();v.FocusView();}calm=true;var b=new Border();Reveal(b);if(b.HasAnimatedProperties||b.Opacity!=1)throw new Exception("Reduced motion failed");motionTest=false;}File.Delete(Path.Combine(folder,"theme.txt"));File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
@@ -352,6 +352,7 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  new Application().Run(new Brightstep());}return 0;
  }catch(Exception e){if(args.Contains("--test"))File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"Brightstep");return 1;}}
 }
+
 
 
 

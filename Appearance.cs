@@ -23,7 +23,7 @@ partial class Brightstep {
  root.Children.Remove(shade);shade=null;
  if(previousFocus!=null)previousFocus.Focus();previousFocus=null;}
  void Theme(Panel row){
- var choose=Btn(row,"Theme   ▾",Gallery,"#EFEFF2",ink,16);
+ if(album){Btn(row,"‹",()=>Photo(-1),"#EFEFF2",ink);Btn(row,"›",()=>Photo(1),"#EFEFF2",ink);}var choose=Btn(row,"Theme   ▾",Gallery,"#EFEFF2",ink,16);
  choose.ToolTip="Choose appearance  ·  Ctrl+T";}
  void Gallery(){
  if(shade!=null)return;
@@ -41,7 +41,7 @@ partial class Brightstep {
  Label(head,"Appearance",27);
  Label(stack,"Choose a theme for this device.",15,Muted);
  var choices=new UniformGrid{Columns=3,Margin=Gap(14)};
- stack.Children.Add(choices);var reduce=new CheckBox{Content="Reduce motion",IsChecked=calm,Foreground=Paint(ink),FontSize=15,Margin=Gap(15)};stack.Children.Add(reduce);reduce.Click+=(o,e)=>Safe(()=>{calm=reduce.IsChecked==true;var path=Path.Combine(folder,"reduced-motion");if(calm)File.WriteAllText(path,"on");else if(File.Exists(path))File.Delete(path);});
+ AlbumControls(stack);stack.Children.Add(choices);var reduce=new CheckBox{Content="Reduce motion",IsChecked=calm,Foreground=Paint(ink),FontSize=15,Margin=Gap(15)};stack.Children.Add(reduce);reduce.Click+=(o,e)=>Safe(()=>{calm=reduce.IsChecked==true;var path=Path.Combine(folder,"reduced-motion");if(calm)File.WriteAllText(path,"on");else if(File.Exists(path))File.Delete(path);});
  choices.SizeChanged+=(o,e)=>choices.Columns=e.NewSize.Width<415?1:e.NewSize.Width<665?2:3;
  var details=new[]{"Colour & motion","Water & glass","Paper & ink","Phosphor & code","Quiet channels","Dusk & starlight"};
  for(int i=0;i<names.Length;i++){
@@ -91,6 +91,7 @@ partial class Brightstep {
  catch(Exception ex){status.Text="Unsaved   ·   "+ex.Message;}}
  static string Words(string s){int count=System.Text.RegularExpressions.Regex.Matches(s??"",@"\S+").Count;return count+(count==1?" word":" words");}
 }
+
 
 
 
