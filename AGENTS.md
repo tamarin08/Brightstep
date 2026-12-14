@@ -1,6 +1,6 @@
-﻿# Brightstep for AI assistants
+# Brightstep for AI assistants
 
-Brightstep is an offline Windows self-study app. The learner has six course slots. Each course is a sequence of activities grouped by unit. Today shows one activity, plus the outline with completion and optional scores side by side. Focus mode saves work and notes. No account or network is needed.
+Brightstep is an offline Windows, macOS and Linux self-study app. The learner has six course slots. Each course is a sequence of activities grouped by unit. Today shows one activity, plus the outline with completion and optional scores side by side. Focus mode saves work and notes. No account or network is needed.
 
 If you cannot run local commands, ask for topic, level, goal and time budget. Return one raw JSON object the learner can paste into Import / AI. Only the course title, nonempty lessons array and activity titles are required.
 
@@ -10,7 +10,7 @@ Use lesson, reading, assignment, quiz, project or review. Use 1–1440 whole min
 
 # Brightstep agent interface
 
-Run bright.exe help for JSON commands and an example. Run build.ps1 first when working from a source checkout. Use UTF-8 files. stdout is JSON. Exit 0 means success, 1 means error. Use one writer at a time. Keep the desktop on Today or closed during changes. Today refreshes automatically.
+On macOS use Brightstep.app/Contents/MacOS/Brightstep --bright in place of bright.exe. On Linux use ./Brightstep --bright. With Node installed, node desktop/core.cjs also runs commands without a GUI. Run bright.exe help for JSON commands and an example. Run build.ps1 first when working from a source checkout. Use UTF-8 files. stdout is JSON. Exit 0 means success, 1 means error. Use one writer at a time. Keep the desktop on Today or closed during changes. Today refreshes automatically.
 
 ## Create
 Write a course following course.schema.json and example.json. Use a unique title and an ordered lessons array. Consecutive activities with the same unit form a module. Give each a short action title, minutes, offline instructions and an optional reference URL. Include assessment criteria in rubric. Leave learner fields out of new courses.
@@ -36,3 +36,4 @@ next returns the first unfinished activity or position 0 with null lesson. show 
     .\bright.exe summary 2
 
 work and note replace the respective field. grade 2 1 clear clears the score. undo 2 1 reopens an activity. insert 2 1 activity.json puts a single lesson object before position 1. Use length plus one to append. Avoid direct library edits.
+

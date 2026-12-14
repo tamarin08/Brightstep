@@ -1,0 +1,57 @@
+name: Brightstep desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml', 'AGENTS.md', 'example.json']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, platform: darwin, arch: arm64}
+          - {os: macos-15-intel, platform: darwin, arch: x64}
+          - {os: ubuntu-24.04, platform: linux, arch: x64}
+          - {os: ubuntu-24.04-arm, platform: linux, arch: arm64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts && npm test && npm run package
+      - name: Test and archive
+        shell: bash
+        run: |
+          set -eu
+          cd dist/Brightstep-${{ matrix.platform }}-${{ matrix.arch }}
+          if [ "${{ matrix.platform }}" = darwin ]; then
+            codesign --force --deep --sign - Brightstep.app
+            codesign --verify --deep Brightstep.app
+            Brightstep.app/Contents/MacOS/Brightstep --smoke-test
+            Brightstep.app/Contents/MacOS/Brightstep --bright guide | grep -q Brightstep
+            ditto -c -k --keepParent Brightstep.app ../../Brightstep-macOS-${{ matrix.arch }}.zip
+          else
+            xvfb-run -a ./Brightstep --smoke-test
+            xvfb-run -a ./Brightstep --bright guide | grep -q Brightstep
+            cd ..
+            tar czf ../Brightstep-Linux-${{ matrix.arch }}.tar.gz Brightstep-linux-${{ matrix.arch }}
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Brightstep-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            desktop/Brightstep-*.tar.gz
+            desktop/Brightstep-*.zip
+          if-no-files-found: error
+          compression-level: 0
+

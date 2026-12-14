@@ -1,0 +1,175 @@
+'use strict'
+const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),out=$('output')
+const names=['Frutiger Metro','Frutiger Aero','Literary Chic','Digital Terminal','Aqua Lab','Afterglow','Album']
+const themes=['metro','aero','literary','terminal','aqua','afterglow','album']
+const photos=["08","clock","03","05","06"]
+let db,rev,info,view,timer,pending=Promise.resolve(),issue,editing=false
+const esc=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+const c=()=>db.courses[db.current],l=()=>c().lessons[db.step]
+const count=x=>x.lessons.filter(y=>y.done).length
+const next=x=>x.lessons.findIndex(y=>!y.done)
+const btn=(label,id,style='')=>`<button class="${style}" data-action="${id}">${esc(label)}</button>`
+const field=(label,k,value,multi=false)=>`<label>${esc(label)}${multi?`<textarea name="${k}" rows="4">${esc(value)}</textarea>`:`<input name="${k}" value="${esc(value)}">`}</label>`
+const progress=x=>`<progress value="${count(x)}" max="${x.lessons.length}"></progress>`
+function notice(text){clearTimeout(timer);out.textContent=text;timer=setTimeout(()=>out.textContent='',3000)}
+function error(e){notice(e.message);if(modal.open)modal.querySelector('footer').textContent=e.message}
+async function photo(cmd){
+ const p=await bright('wallpaper',cmd)
+ if(!p)return
+ $('#wall').src=p.url
+ theme(6)
+ modal.close()
+ if(view)({home,library,focus:focusView})[view]()
+}
+function theme(i){
+ localStorage.theme=themes[i]||'metro'
+ document.body.className=localStorage.theme+' pic'+(localStorage.pic||'08')+(localStorage.calm==='yes'?' calm':'')
+}
+function save(){
+ const state=structuredClone(db)
+ pending=pending.then(async()=>{if(issue)throw issue;rev=await bright('save',{db:state,rev})}).catch(e=>{
+ issue=e;$('#warning').textContent='Save failed. Copy unsaved work before reopening. '+e.message;throw e})
+ return pending
+}
+function page(id,title,content){
+ view=id
+ main.innerHTML=`<header><strong>Bright<em>step</em></strong>${localStorage.theme==="album"?btn("‹","prev")+btn("Photos","photos")+btn("›","next"):""}<nav>${btn('AI guide','guide')}${btn('Theme  ▾','themes')}</nav></header><div id="warning" role="alert"></div><section><h1>${esc(title)}</h1>${content}</section>`
+ window.scrollTo(0,0)
+}
+function popup(title,html){
+ modal.innerHTML=`<header><h2>${esc(title)}</h2>${btn('Close','close')}</header>${html}<footer role="alert"></footer>`
+ if(!modal.open)modal.showModal()
+}
+function library(){
+ const n=db.courses.length
+ page('library',localStorage.theme==='terminal'?'~/courses':'My courses',
+ `<nav>${n?btn('Continue →','home','primary'):''}${n<6?btn('＋ New course','new',n?'':'primary')+btn('Import','import')+btn('Try demo','demo'):''}${n?btn('Manage','manage'):''}</nav>
+ ${n?`<p>${n} of 6 courses</p>`:'<article><h2>Start with one lesson.</h2><p>Create a course, paste an AI plan or explore the demo.</p></article>'}
+ <div class="cards">${db.courses.map((x,i)=>`<button data-action="course:${i}" class="card ${i===db.current?'current':''}">
+ <small>0${i+1} &nbsp; / &nbsp; ${count(x)} of ${x.lessons.length} complete</small><b>${esc(x.title)}</b>
+ <span>${esc(x.lessons[next(x)]?.title||'Complete ✓')}</span>${progress(x)}</button>`).join('')}</div>`)
+}
+function home(){
+ if(!c())return library()
+ const x=c(),a=l(),graded=x.lessons.filter(z=>z.score!=null)
+ let unit=null
+ page('home','Today',`<nav>${btn('← Courses','library')}${btn('Edit course','edit')}${btn('Export','export')}</nav>
+ <article><small>${esc(x.title)} &nbsp; / &nbsp; ${count(x)} of ${x.lessons.length} complete</small>
+ <h2>${esc(a.title)}</h2><p>${esc(a.type)} · ${a.minutes} min</p>
+ <nav>${btn(a.done?'Review →':'Start →','focus','primary')}${btn(a.done?'Reopen':'Mark done ✓','toggle:'+db.step)}${btn('Reminder','reminder')}</nav>${progress(x)}</article>
+ <h2>Outline</h2>${graded.length?`<p>${(graded.reduce((s,y)=>s+y.score,0)/graded.length).toFixed(1)}% average · ${graded.length} graded</p>`:''}
+ ${x.lessons.map((y,i)=>{
+ const heading=unit!==y.unit&&y.unit?`<h3>${esc(y.unit)}</h3>`:''
+ unit=y.unit
+ return heading+`<div class="activity"><button aria-label="${y.done?'Reopen':'Complete'} ${esc(y.title)}" data-action="toggle:${i}">${y.done?'✓':'○'}</button><button data-action="open:${i}">${esc(y.title)}<small>${esc(y.type)} · ${y.minutes} min</small></button>${btn(y.score==null?'Grade':y.score+'%','grade:'+i)}</div>`
+ }).join('')}`)
+}
+function focusView(){
+ const a=l()
+ page('focus',a.title,`<nav>${btn('← Today','home')}<small>${esc(c().title)} · ${a.minutes} min</small></nav>
+ <article><p>${esc(a.instructions)}</p>${a.url?btn('Open '+new URL(a.url).hostname+' ↗','link','primary'):''}<p>${esc(a.rubric)}</p></article>
+ ${field('Your work','work',a.work,true)}${field('Notes & where to pick up','notes',a.notes,true)}
+ <small id="saved">Autosave on</small><p>${a.score==null?'':a.score+'%  '}${esc(a.feedback)}</p>
+ <nav>${btn(a.done?'Reopen':'Done ✓','toggle:'+db.step,'primary')}${btn('Grade / feedback','grade:'+db.step)}${btn('Reminder','reminder')}</nav>`)
+ for(const el of main.querySelectorAll('textarea'))el.oninput=()=>{
+ a[el.name]=el.value
+ $('#saved').textContent='Saving…'
+ const current=save()
+ current.then(()=>{if(current===pending&&$('#saved'))$('#saved').textContent='Saved on this device'}).catch(error)
+ }
+}
+let draft,index,replace
+function editor(raw,existing=false){
+ draft=structuredClone(raw);index=existing?db.step:0;replace=existing;draw()
+}
+function draw(){
+ const a=draft.lessons[index]
+ popup('Course studio',`<form>${field('Course title','course',draft.title)}
+ <nav>${btn('Save course','commit','primary')}${btn('＋ Activity','add')}${index?btn('Move up','up'):''}${draft.lessons.length>1?btn('Remove activity','drop'):''}</nav>
+ <label>Activity<select id="position">${draft.lessons.map((y,i)=>`<option value="${i}" ${i===index?'selected':''}>${i+1}. ${esc(y.title||'New activity')}</option>`).join('')}</select></label>
+ <label>Type<select name="type">${info.types.map(t=>`<option ${t===a.type?'selected':''}>${t}</option>`).join('')}</select></label>
+ ${field('Module','unit',a.unit)}${field('Title','title',a.title)}${field('Instructions','instructions',a.instructions,true)}${field('Success criteria','rubric',a.rubric,true)}${field('Resource URL','url',a.url)}${field('Minutes','minutes',a.minutes??10)}</form>`)
+ modal.querySelector('form').onsubmit=e=>e.preventDefault()
+ $('#position').onchange=e=>{capture();index=+e.target.value;draw()}
+}
+function capture(){
+ const values=Object.fromEntries(new FormData(modal.querySelector('form')))
+ draft.title=values.course;delete values.course;values.minutes=Number(values.minutes)
+ Object.assign(draft.lessons[index],values)
+}
+const fresh=()=>({title:'',lessons:[{title:'',type:'lesson',minutes:10}]})
+async function act(id){
+ const [key,n]=id.split(':'),i=Number(n)
+ if(key==='close')return modal.close()
+ if(key==='themes')return popup('Appearance',`<div class="cards">${names.map((t,j)=>btn(t+(localStorage.theme===themes[j]?' ✓':''),'theme:'+j,'sample '+themes[j])).join('')}</div><label><input type="checkbox" id="calm" ${localStorage.calm==='yes'?'checked':''}> Reduce motion</label>`)
+ if(['folder','starter','prev','next'].includes(key))return photo(key);if(key==='photos'||key==='theme'&&i===6)return popup('Album',btn('Choose image folder','folder','primary')+btn('Starter album','starter')+'<div class="cards">'+photos.map((pic,j)=>'<button data-action="photo:'+j+'"><img alt="" src="album/'+pic+'.jpg">'+(j===1?'Clock and book 01':'A good world to live in '+pic)+'</button>').join('')+'</div><p>Images by 아사달 · CC BY 4.0 · Cropped, softened and tinted for display.</p>'+btn('Sources and license','credits'))
+ if(key==='credits')return popup('Image credits','<p>'+esc(info.credits)+'</p>')
+ if(key==='photo')return photo(photos[i])
+ if(key==='theme'){theme(i);modal.close();return ({home,library,focus:focusView})[view]()}
+ if(key==='guide')return popup('AI guide',btn('Copy guide','copy')+'<p>'+esc(info.guide)+'</p>')
+ if(key==='copy'){await navigator.clipboard.writeText(info.guide);modal.querySelector('footer').textContent='Copied';return}
+ await pending
+ switch(key){
+ case 'library':return library()
+ case 'home':return home()
+ case 'focus':return focusView()
+ case 'link':return bright('link',l().url)
+ case 'course':if(db.current!==i){db.current=i;db.step=Math.max(0,next(c()));await save()}return home()
+ case 'open':db.step=i;await save();return focusView()
+ case 'toggle':{
+ const a=c().lessons[i];a.done=!a.done
+ if(!a.done)db.step=i
+ else if(db.step===i&&next(c())>=0)db.step=next(c())
+ await save();home();notice(a.done?'✓ Activity complete':'Activity reopened');return}
+ case 'manage':return popup('Manage courses',db.courses.map((x,j)=>btn('Remove '+x.title,'remove:'+j)).join(' '))
+ case 'remove':if(confirm('Remove '+db.courses[i].title+' and its notes? Export first to keep a copy.')){db.courses.splice(i,1);db.current=db.step=0;await save();modal.close();library()}return
+ case 'new':return editor(fresh())
+ case 'edit':return editor(c(),true)
+ case 'demo':return editor(info.demo)
+ case 'add':capture();index=draft.lessons.push({...fresh().lessons[0],unit:draft.lessons[index].unit})-1;return draw()
+ case 'up':capture();draft.lessons.splice(index-1,0,draft.lessons.splice(index,1)[0]);index--;return draw()
+ case 'drop':capture();draft.lessons.splice(index,1);index=Math.max(0,index-1);return draw()
+ case 'commit':{
+ capture();const item=await bright('check',draft)
+ if(!replace){if(db.courses.length>=6)throw Error('All slots in use');db.current=db.courses.length}
+ db.courses[db.current]=item;db.step=replace?index:Math.max(0,next(c()));await save();modal.close();return home()}
+ case 'import':
+ popup('Import a course',btn('Copy AI guide','copy')+field('Paste course JSON','json','',true)+'<input type="file" accept=".json" id="file">'+btn('Review →','review','primary'))
+ $('#file').onchange=async e=>{$('[name=json]').value=await e.target.files[0].text()};return
+ case 'review':return editor(await bright('check',JSON.parse($('[name=json]').value.replace(/^`{3}(json)?\s*|\s*`{3}$/gi,'').trim())))
+ case 'export':{
+ const item=structuredClone(c())
+ if(!confirm('Include personal work, notes, grades and completion? Cancel exports a clean course.'))for(const a of item.lessons)Object.assign(a,{work:'',notes:'',feedback:'',score:null,done:false})
+ return bright('export',item)}
+ case 'grade':{
+ const a=c().lessons[i]
+ return popup('Assessment','<h3>'+esc(a.title)+'</h3><p>'+esc(a.rubric)+'</p><p>'+esc(a.work)+'</p>'+field('Score out of 100 · blank for ungraded','score',a.score)+field('Feedback','feedback',a.feedback,true)+btn('Save','record:'+i,'primary'))}
+ case 'record':{
+ const v=$('[name=score]').value.trim()
+ if(v&&!/^(100|[0-9]{1,2})$/.test(v))throw Error('Enter 0–100.')
+ Object.assign(c().lessons[i],{score:v?Number(v):null,feedback:$('[name=feedback]').value})
+ await save();modal.close();return view==='focus'?focusView():home()}
+ case 'reminder':await navigator.clipboard.writeText(c().title+' — '+l().title+' ('+l().minutes+' min)');return notice('Task copied. Paste into your calendar.')
+ }
+}
+document.onclick=e=>{const b=e.target.closest('button');if(b){e.preventDefault();act(b.dataset.action).catch(error)}}
+document.onchange=e=>{if(e.target.id==='calm'){localStorage.calm=e.target.checked?'yes':'no';theme(themes.indexOf(localStorage.theme))}}
+document.onkeydown=e=>{if(modal.open)return;if(e.key==='Escape'&&view==='focus')act('home').catch(error);if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='t')act('themes')}
+const ready=(async()=>{
+ theme(themes.indexOf(localStorage.theme))
+ if(localStorage.theme==='album')await photo('restore').catch(error);info=await bright('init')
+ ;({db,rev}=await bright('load'));db.courses.length?home():library()
+ setInterval(async()=>{if(issue||modal.open||view==='focus')return;const before=rev,state=await bright('load');if(!modal.open&&view!=='focus'&&before===rev&&rev!==state.rev){db=state.db;rev=state.rev;view==='library'?library():home()}},2500)
+})()
+ready.catch(e=>main.textContent=e.message)
+async function smokeTest(){
+ await ready
+ await act('demo');await act('commit');await act('focus')
+ const work=$('[name=work]');work.value='saved';work.dispatchEvent(new Event('input'));await pending
+ await act('toggle:0');await act('grade:0');$('[name=score]').value='86';await act('record:0')
+ for(let i=0;i<6;i++){await act('themes');await act('theme:'+i);library();home()}
+ await act('theme:6');await act('photo:1');await document.querySelector('dialog img').decode();const x=(await bright('load')).db.courses[0].lessons[0]
+ if(x.work!=='saved'||x.score!==86||!x.done)throw Error('Desktop state failed')
+}
+
+
