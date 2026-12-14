@@ -6,12 +6,17 @@ using System.Threading;
 
 partial class Brightstep {
  static string revision;
+ static void RequireSlot(Library data){if(data.courses.Count>=6)throw new Exception("All six course slots are in use. Export and remove a course to make room.");}
+ static string Guide(){using(var reader=new StreamReader(typeof(Brightstep).Assembly.GetManifestResourceStream("guide.md")))return reader.ReadToEnd();}
+
  static string ReadDisk(){return File.Exists(file)?File.ReadAllText(file):null;}
  static Library Load(){
  Directory.CreateDirectory(folder);revision=ReadDisk();
- var data=revision==null?new Library{courses={Sample()}}:json.Deserialize<Library>(revision);
+ var data=revision==null?new Library():json.Deserialize<Library>(revision);
+ if(data.courses.Count>0 && json.Serialize(data.courses[0])==json.Serialize(Sample()) && data.courses[0].title=="Everyday algebra" && !data.initialized){
+ data.courses.RemoveAt(0);if(data.current>0)data.current--;else data.step=0;}
  foreach(var c in data.courses)Check(c);
- return data;}
+ data.initialized=true;return data;}
  static void WriteDisk(Library data){
  using(var gate=new Mutex(false,"Local\\BrightstepWrite")){
  try{if(!gate.WaitOne(5000))throw new Exception("Library busy.");}catch(AbandonedMutexException){}
@@ -24,11 +29,13 @@ partial class Brightstep {
  }finally{gate.ReleaseMutex();}}}
  static object Execute(string[] a){
  var cmd=a.Length==0?"help":a[0];
- if(cmd=="help")return new {commands=new[]{"list","show COURSE","next COURSE","validate FILE","import FILE","insert COURSE POSITION LESSON_FILE","done COURSE POSITION","undo COURSE POSITION","note COURSE POSITION TEXT_FILE","work COURSE POSITION TEXT_FILE","grade COURSE POSITION SCORE [FEEDBACK_FILE]","summary COURSE"},indices="1-based. Read list and show before edits.",example=Sample()};
+ if(cmd=="guide")return new{guide=Guide()};
+ if(cmd=="help")return new {commands=new[]{"guide","list","show COURSE","next COURSE","validate FILE","import FILE","insert COURSE POSITION LESSON_FILE","done COURSE POSITION","undo COURSE POSITION","note COURSE POSITION TEXT_FILE","work COURSE POSITION TEXT_FILE","grade COURSE POSITION SCORE [FEEDBACK_FILE]","summary COURSE"},indices="1-based. Read list and show before edits.",example=Sample()};
  if(cmd=="validate"){Check(json.Deserialize<Course>(File.ReadAllText(a[1])));return new{valid=true};}
  var data=Load();
  if(cmd=="list")return data.courses.Select((c,i)=>new{course=i+1,c.title,total=c.lessons.Count,completed=c.lessons.Count(x=>x.done)}).ToArray();
  if(cmd=="import"){
+ RequireSlot(data);
  var input=json.Deserialize<Course>(File.ReadAllText(a[1]));Check(input);
  if(data.courses.Any(c=>String.Equals(c.title,input.title,StringComparison.OrdinalIgnoreCase)))throw new Exception("Title already exists. Choose a unique title.");
  data.current=data.courses.Count;data.courses.Add(input);data.step=0;WriteDisk(data);return new{course=data.current+1,input.title};}

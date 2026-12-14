@@ -23,6 +23,7 @@ public class Course {
 }
 public class Library {
  public List<Course> courses=new List<Course>();
+ public bool initialized;
  public int current, step;
 }
 partial class Brightstep:Window {
@@ -36,7 +37,6 @@ partial class Brightstep:Window {
  ScrollViewer scroll;
  Course course {get{return db.courses[db.current];}}
  Lesson lesson {get{return course.lessons[db.step];}}
- static Brush Paint(string color){return (Brush)new BrushConverter().ConvertFromString(color);}
  static Thickness Gap(double t){return new Thickness(0,t,0,0);}
  static TextBlock Label(Panel p,string s,double size=16,string color=ink,double gap=0){
  var x=new TextBlock{Text=s,FontSize=size,Foreground=Paint(color),TextWrapping=TextWrapping.Wrap,FontWeight=size>=28?FontWeights.Light:FontWeights.Normal,Margin=Gap(gap)};
@@ -47,7 +47,8 @@ partial class Brightstep:Window {
  var r=new WrapPanel{Margin=Gap(gap)};p.Children.Add(r);return r;}
  static Button Btn(Panel p,string s,Action click,string bg=ink,string fg="White",int size=16){
  var b=new Button{Content=new TextBlock{Text=s,TextWrapping=TextWrapping.Wrap},Padding=new Thickness(17,10,17,11),Margin=new Thickness(0,0,7,7),BorderThickness=new Thickness(0),Background=Paint(bg),Foreground=Paint(fg),FontSize=size,Cursor=System.Windows.Input.Cursors.Hand};
- b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
+ if(night&&(bg==ink||bg==pink||bg=="White"))b.Foreground=Raw("#151625");
+ StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
  static void Safe(Action a){try{a();}catch(Exception e){MessageBox.Show(e.Message,"Brightstep");}}
  static TextBox Field(Panel p,string name,string value,int height=38){
  Label(p,name,14,"#555555",12);
@@ -71,48 +72,53 @@ partial class Brightstep:Window {
  new Lesson{unit="Equations",type="quiz",title="Undo two operations",instructions="Solve 2x + 3 = 15. Subtract 3 from both sides, then divide by 2. Substitute your answer to check it."},
  new Lesson{unit="Equations",type="project",title="Plan a bike rental",minutes=15,instructions="A bike costs $5 to unlock and $3 per hour. How long can you ride for $20? Write an equation and explain your answer to a friend."}}};}
  Brightstep(){
- Title="Brightstep";Width=1060;Height=790;MinWidth=620;MinHeight=510;Background=Paint(paper);FontFamily=new FontFamily("Segoe UI");WindowStartupLocation=WindowStartupLocation.CenterScreen;
- var dock=new DockPanel{Background=Paint(paper)};Content=dock;
+ Title="Brightstep";UseLayoutRounding=true;var area=SystemParameters.WorkArea;Width=Math.Min(1060,area.Width*.94);Height=Math.Min(830,area.Height*.94);MinWidth=390;MinHeight=365;Background=Paint(paper);FontFamily=new FontFamily("Segoe UI");WindowStartupLocation=WindowStartupLocation.CenterScreen;
+ var dock=new DockPanel{Background=Paint(paper)};Content=surface=dock;var pref=Path.Combine(folder,"theme.txt");style=File.Exists(pref)?Math.Max(0,Array.IndexOf(names,File.ReadAllText(pref))):0;
  var stripe=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Height=7};
- foreach(string col in colors)stripe.Children.Add(new Border{Background=Paint(col)});
+ ribbon=stripe;ApplyTheme();
  DockPanel.SetDock(stripe,Dock.Top);dock.Children.Add(stripe);
  page=new StackPanel{Margin=new Thickness(44,18,44,50),MaxWidth=1120};
  scroll=new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dock.Children.Add(scroll);
+ dock.SizeChanged+=(o,e)=>Adapt(e.NewSize.Width);
  db=Load();
  if(!testing){
  var timer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
- timer.Tick+=(o,e)=>{if(dashboard)Safe(()=>{if(revision!=ReadDisk()){db=Load();Home();}});};timer.Start();}
+ timer.Tick+=(o,e)=>{if(dashboard)Safe(()=>{if(revision!=ReadDisk()){db=Load();if(browsing)LibraryView();else Home();}});};timer.Start();}
  Home();}
+ void Adapt(double width){double margin=width<640?14:width<890?26:44;page.Margin=new Thickness(margin,16,margin,40);}
  static bool testing;
  void Start(string title){
- dashboard=false;page.Children.Clear();scroll.ScrollToTop();
+ dashboard=browsing=false;page.Children.Clear();scroll.ScrollToTop();
  Label(page,"B R I G H T S T E P",12,"#555555",6);
  if(title!="today"){Label(page,title,48,ink,1);return;}
- var grid=new Grid{Height=112,ClipToBounds=true};page.Children.Add(grid);
- var word=Label(grid,"today",87,ink);word.FontFamily=new FontFamily("Segoe UI Light");
+ var grid=new Grid{Height=100,ClipToBounds=true};page.Children.Add(grid);
+ var word=Label(grid,"today",87,ink);if(style==0)word.FontFamily=new FontFamily("Segoe UI Light");
  word.Inlines.Add(new System.Windows.Documents.Run("."){Foreground=Paint(pink)});
  var stats=new StackPanel{HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(0,0,8,12)};
- grid.Children.Add(stats);
+ grid.Children.Add(stats);word.FontSize=style==3?52:65;word.VerticalAlignment=VerticalAlignment.Center;word.TextWrapping=TextWrapping.NoWrap;
  if(db.courses.Count>0){
- Label(stats,"C O M P L E T E",11,"#555555");
+ Label(stats,"complete",11,"#555555");
  Label(stats,course.lessons.Count(x=>x.done)+" / "+course.lessons.Count,38,pink);}
  }
  void Home(){
+ if(db.courses.Count==0){LibraryView();return;}
  Start("today");
  dashboard=true;var nav=Row(page,8);
  Btn(nav,"my courses",LibraryView,paper,ink,19);
- Btn(nav,"＋ new course",()=>Edit(null),paper,ink,19);
- Btn(nav,"↓ import / AI",Import,paper,ink,19);
- if(db.courses.Count==0){Label(page,"Start with a course or bring a plan from your AI.",24,ink,28);return;}
+ if(db.courses.Count<6)Btn(nav,"＋ new course",()=>Edit(null),paper,ink,19);
+ if(db.courses.Count<6)Btn(nav,"↓ import / AI",Import,paper,ink,19);
+ Theme(nav);
  var c=course;var l=lesson;
  if(c.lessons.All(a=>a.done))Label(page,"Course complete",24,pink);
- var hero=Box(page,pink,20);
- Label(hero,c.title+"   /   "+l.unit+"   /   "+l.type,17,"White");
- Label(hero,l.title,38,"White",5);
+ var hero=Box(page,pink,20);var tile=(Border)hero.Parent;
+ if(style!=0){tile.Background=Finish("#007EAC","#004678");tile.CornerRadius=new CornerRadius(style==4?24:style==3||style==2?0:14);}
+ var front=style==4?ink:style==3?"#80E9AA":"White";
+ Label(hero,c.title+"   /   "+l.unit+"   /   "+l.type,17,front);
+ Label(hero,l.title,38,front,5);
  var actions=Row(hero,19);
  Btn(actions,l.done?"review   →":"start   →   "+l.minutes+" min",()=>FocusView(), "White",ink,19);
  if(!l.done)Btn(actions,"mark done   ✓",()=>Toggle(l),ink);
- Btn(actions,"remind me",Schedule,pink);
+ Btn(actions,"remind me",Schedule,aero?"#005B89":pink);
  var bar=Row(page,16);
  
  Btn(bar,"edit",()=>Edit(c),"#EFEFF2",ink);
@@ -159,12 +165,126 @@ partial class Brightstep:Window {
  Btn(row,"save",()=>{int n=0;if(score.Text.Trim()!=""&&(!int.TryParse(score.Text,out n)||n<0||n>100))throw new Exception("Enter a whole number from 0 to 100.");
  x.score=score.Text.Trim()==""?(int?)null:n;x.feedback=feedback.Text;Save();Home();},pink);
  Btn(row,"cancel",Home);}
+ static int style;
+ static bool aero {get{return style==1;}}
+ static bool night {get{return style==3||style==5;}}
+ static string[] names={"Frutiger Metro","Frutiger Aero","Literary Chic","Digital Terminal","Aqua Lab · Technozen","Afterglow"};
+ static string[] sheets={"#FFFFFF","#D6F3FF","#F4F0E7","#0B130F","#EFF4F7","#171631"};
+ static string[] tones={"#CE006E","#006492","#984631","#80E9AA","#007BAE","#FFBC73"};
+ static string[] typefaces={"Segoe UI","Segoe UI","Georgia","Consolas","Segoe UI","Segoe UI"};
+ static string[] inks={"#14141B","#073A52","#302B25","#D6E9DD","#284B60","#FFF3E8"};
+ static string[] panels={"#F4F4F6","#ECFAFF","#FFFDF8","#20362A","#FFFFFF","#302D51"};
+ static Brush Raw(string c){return (Brush)new BrushConverter().ConvertFromString(c);}
+ static Brush Paint(string c){
+ if(c==paper)return Raw(sheets[style]);
+ if(c==ink)return Raw(inks[style]);
+ if(c==pink)return Raw(tones[style]);
+ if(c=="#FCE2F0")return Raw(new[]{"#FCE2F0","#C2EAF3","#ECDCCA","#254C36","#D1F4FF","#4E3960"}[style]);
+ if(c=="#F2F2F4"||c=="#EFEFF2"||c=="#F6F6F8"||c=="#F2F3F5")return Raw(panels[style]);
+ if(night && (c=="#555555"||c=="#505B68"||c=="#545454"||c=="#606570"))return Raw(style==3?"#AFCEBC":"#CBC4E3");
+ return Raw(c);}
+ static Brush Finish(string a,string b){
+ switch(style){
+ case 1:var g=Glass("#19A4CA","#004570");
+ g.GradientStops.Add(new GradientStop(Color.FromRgb(25,135,173),.45));
+ g.GradientStops.Add(new GradientStop(Color.FromRgb(0,100,148),.46));return g;
+ case 2:return Raw("#803F31");
+ case 3:return Raw("#183727");
+
+ case 4:var channel=Glass("#FFFFFF","#E0ECF3");channel.GradientStops.Add(new GradientStop(Colors.White,.64));return channel;
+ case 5:return Glass("#50347C","#302645");
+ default:return Raw(a);}}
+ DockPanel surface;
+ System.Windows.Controls.Primitives.UniformGrid ribbon;
+ void ApplyTheme(){
+ surface.Background=aero?(Brush)Glass("#B3E6FD","#E9FFCB"):style==5?Glass("#14142E","#342243"):Raw(sheets[style]);
+ FontFamily=new FontFamily(typefaces[style]);
+ TextOptions.SetTextFormattingMode(this,TextFormattingMode.Display);
+ ribbon.Children.Clear();ribbon.Height=style==0?6:3;
+ foreach(var c in style==0?colors:new[]{tones[style]})ribbon.Children.Add(new Border{Background=Raw(c)});}
+ void Theme(Panel row){
+ var choose=Btn(row,"theme   ▾",()=>{},"#EFEFF2",ink,16);
+ var menu=new ContextMenu{PlacementTarget=choose,Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom};
+ for(int i=0;i<names.Length;i++){
+ int n=i;
+ var sample=new StackPanel{Orientation=Orientation.Horizontal,Background=Raw(sheets[n]),Width=237};
+ sample.Children.Add(new Border{Width=9,Background=Raw(tones[n])});
+ sample.Children.Add(new TextBlock{Text=names[n]+(n==style?"   ✓":""),FontSize=17,FontFamily=new FontFamily(typefaces[n]),Foreground=Raw(inks[n]),Padding=new Thickness(12,9,4,9)});
+ var item=new MenuItem{Header=sample};
+ item.Click+=(o,e)=>Switch(n);menu.Items.Add(item);}
+ choose.Click+=(o,e)=>menu.IsOpen=true;}
+ void Switch(int n){
+ if(!testing)File.WriteAllText(Path.Combine(folder,"theme.txt"),names[n]);
+ style=n;ApplyTheme();if(browsing)LibraryView();else Home();}
+ static void StyleButton(Button b){
+ var border=new FrameworkElementFactory(typeof(Border));
+ border.SetBinding(Border.BackgroundProperty,new System.Windows.Data.Binding("Background"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
+ border.SetBinding(Border.PaddingProperty,new System.Windows.Data.Binding("Padding"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
+ border.SetValue(Border.CornerRadiusProperty,new CornerRadius(style==4?19:aero||style==5?10:0));
+ if(style==4){
+ border.SetValue(Border.BorderThicknessProperty,new Thickness(2));
+ border.SetValue(Border.BorderBrushProperty,Raw("#B2CEDB"));
+ border.Name="shell";}
+ var content=new FrameworkElementFactory(typeof(ContentPresenter));
+ content.SetBinding(FrameworkElement.HorizontalAlignmentProperty,new System.Windows.Data.Binding("HorizontalContentAlignment"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
+ border.AppendChild(content);
+ var template=new ControlTemplate(typeof(Button)){VisualTree=border};
+ if(style==4){
+ foreach(var prop in new[]{UIElement.IsMouseOverProperty,UIElement.IsKeyboardFocusWithinProperty}){
+ var trigger=new Trigger{Property=prop,Value=true};
+ trigger.Setters.Add(new Setter(Border.BorderBrushProperty,Raw("#00B4F1"),"shell"));template.Triggers.Add(trigger);}} b.Template=template;
+ b.MouseEnter+=(o,e)=>b.Opacity=.86;b.MouseLeave+=(o,e)=>b.Opacity=1;
+ b.PreviewMouseDown+=(o,e)=>b.Opacity=.65;b.PreviewMouseUp+=(o,e)=>b.Opacity=.9;}
+ bool browsing,managing;
+ static LinearGradientBrush Glass(string top,string bottom){
+ var b=new LinearGradientBrush();b.StartPoint=new Point(0,0);b.EndPoint=new Point(0.08,1);
+ b.GradientStops.Add(new GradientStop(((SolidColorBrush)Paint(top)).Color,0));
+ b.GradientStops.Add(new GradientStop(((SolidColorBrush)Paint(bottom)).Color,1));return b;}
+ void Explain(){
+ Start("AI guide");
+ var r=Row(page);Btn(r,"← courses",LibraryView);
+ var status=Label(page,"Give this guide to your assistant. Local agents can run bright.exe guide.",17,ink,14);
+ Btn(r,"copy guide",()=>{Clipboard.SetText(Guide());status.Text="Guide copied  ✓";},pink);
+ var text=Field(page,"Agent instructions",Guide(),380);text.IsReadOnly=true;}
  void LibraryView(){
- Start("my courses");var r=Row(page);Btn(r,"← today",Home);Btn(r,"＋ new",()=>Edit(null),pink);Btn(r,"import / AI",Import);
- foreach(var a in db.courses){
- var c=a;var row=Row(page);
- Btn(row,c.title+"    "+c.lessons.Count(l=>l.done)+"/"+c.lessons.Count,()=>{if(c!=course){db.current=db.courses.IndexOf(c);db.step=Math.Max(0,c.lessons.FindIndex(l=>!l.done));Save();}Home();},colors[db.courses.IndexOf(c)%5],(db.courses.IndexOf(c)%5==0||db.courses.IndexOf(c)%5==4)?"White":ink,22);
- Btn(row,"remove",()=>{if(MessageBox.Show("Delete "+c.title+" and its notes? Export first to keep a copy.","Brightstep",MessageBoxButton.YesNo)==MessageBoxResult.Yes){db.courses.Remove(c);db.current=db.step=0;Save();LibraryView();}},paper,ink);}}
+ Start("my courses");dashboard=browsing=true;
+ var count=db.courses.Count;
+ var r=Row(page,12);
+ if(count>0)Btn(r,"← today",Home);
+ if(count>0)Btn(r,managing?"finish":"manage",()=>{managing=!managing;LibraryView();},"#EFEFF2",ink);Theme(r);Btn(r,"AI guide",Explain,"#E7F5FC","#07537E");
+ if(count<6)Btn(r,"try demo",()=>Edit(null,Sample()),"#F2F3F5",ink);
+ Label(page,count==0?"Choose how to start your first course.":count+" of 6 courses",18,"#505B68",18);
+ var grid=new System.Windows.Controls.Primitives.UniformGrid{Columns=3,Margin=Gap(16)};
+ page.Children.Add(grid);
+ Action resize=()=>grid.Columns=page.ActualWidth<530?1:page.ActualWidth<794?2:3;
+ page.SizeChanged-=ResizeCards;cards=grid;page.SizeChanged+=ResizeCards;resize();
+ string[] light={"#028CC7","#D7157F","#659416","#874EC7","#D85B10","#008C88"};
+ string[] dark={"#004E9C","#9D0057","#316907","#512398","#A33402","#005761"};
+ for(int i=0;i<count;i++){
+ int idx=i;var c=db.courses[i];int done=c.lessons.Count(l=>l.done);
+ var slot=new StackPanel{Margin=new Thickness(0,0,12,16)};grid.Children.Add(slot);
+ var tile=Btn(slot,"",()=>{if(c!=course){db.current=idx;db.step=Math.Max(0,c.lessons.FindIndex(l=>!l.done));Save();}Home();});
+ tile.Background=Finish(light[i],dark[i]);tile.Margin=new Thickness();tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+ var body=new StackPanel{MinHeight=124};tile.Content=body;
+ Label(body,done==c.lessons.Count?"COMPLETE  ✓":"COURSE   0"+(i+1),12,style==4?ink:style==3?"#80E9AA":"White",4);
+ var name=Label(body,c.title,26,style==4?ink:style==3?"#80E9AA":"White",6);name.TextWrapping=TextWrapping.NoWrap;name.TextTrimming=TextTrimming.CharacterEllipsis;tile.ToolTip=c.title;
+ Label(body,done+" / "+c.lessons.Count+" finished     →",15,style==4?ink:style==3?"#80E9AA":"White",14);
+ var track=new Grid{Height=5,Background=Raw(style==4?"#B4D1DE":"#55FFFFFF"),Margin=Gap(10)};body.Children.Add(track);
+ var fill=new Border{Background=style==4?Raw("#008DC7"):Brushes.White,HorizontalAlignment=HorizontalAlignment.Left};track.Children.Add(fill);
+ track.SizeChanged+=(o,e)=>fill.Width=track.ActualWidth*done/c.lessons.Count;
+ var tools=Row(slot,2);tools.Visibility=managing?Visibility.Visible:Visibility.Collapsed;
+ Btn(tools,"remove",()=>{if(MessageBox.Show("Remove "+c.title+" and its notes? Export first to keep a copy.","Brightstep",MessageBoxButton.YesNo)==MessageBoxResult.Yes){db.courses.Remove(c);db.current=db.step=0;Save();LibraryView();}},paper,"#606570",14);}
+ if(count<6){
+ AddCard(grid,"create","Build a course by hand",()=>Edit(null),"#0087BD","#00539A");
+ AddCard(grid,"import","Paste AI output or load JSON",Import,"#D81280","#9B0053");}
+ }
+ System.Windows.Controls.Primitives.UniformGrid cards;
+ void ResizeCards(object o,SizeChangedEventArgs e){cards.Columns=e.NewSize.Width<530?1:e.NewSize.Width<794?2:3;}
+ void AddCard(Panel grid,string title,string detail,Action action,string a,string b){
+ var btn=Btn(grid,"",action);btn.Background=Finish(a,b);btn.Margin=new Thickness(0,0,12,16);btn.VerticalAlignment=VerticalAlignment.Top;
+ btn.HorizontalContentAlignment=HorizontalAlignment.Stretch;
+ var box=new StackPanel{MinHeight=124};btn.Content=box;
+ Label(box,title+"  →",34,style==4?ink:style==3?"#80E9AA":"White",10);Label(box,detail,16,style==4?ink:style==3?"#80E9AA":"White",12);}
  void Edit(Course original,Course imported=null){
  var draft=imported??(original==null?new Course():Clone(original));
  if(draft.lessons.Count==0)draft.lessons.Add(new Lesson());
@@ -175,7 +295,7 @@ partial class Brightstep:Window {
  var title=Field(page,"Course title",draft.title);
  title.TextChanged+=(o,e)=>draft.title=title.Text;
  var r=Row(page);
- Btn(r,"save course",()=>{Check(draft);if(original==null){db.current=db.courses.Count;db.courses.Add(draft);}else db.courses[db.current]=draft;db.step=imported==null?index:Math.Max(0,draft.lessons.FindIndex(a=>!a.done));Save();Home();},pink);
+ Btn(r,"save course",()=>{Check(draft);if(original==null){RequireSlot(db);db.current=db.courses.Count;db.courses.Add(draft);}else db.courses[db.current]=draft;db.step=imported==null?index:Math.Max(0,draft.lessons.FindIndex(a=>!a.done));Save();Home();},pink);
  Btn(r,"cancel",Home,paper,ink);
  var select=new ComboBox{ItemsSource=draft.lessons.Select((a,i)=>(i+1)+"   "+a.title).ToList(),SelectedIndex=index,FontSize=17,Padding=new Thickness(6)};
  page.Children.Add(select);
@@ -199,7 +319,7 @@ partial class Brightstep:Window {
 {""title"":""Course name"",""lessons"":[{""unit"":""Module name"",""type"":""assignment"",""rubric"":""What success looks like"",""title"":""One concrete task"",""minutes"":5,""instructions"":""A short offline explanation, exercise and self-check."",""url"":""""}]}
 Choose type from lesson, reading, assignment, quiz, project or review. Use short, manageable lessons, start with an easy win and end with a project. Use only known relevant HTTPS links or leave url empty. No markdown.";
  void Import(){
- Start("bring a course");
+ Start("bring a course");Btn(Row(page),"AI guide",Explain);
  Label(page,"Copy this prompt into ChatGPT, Dot or another assistant. Paste the JSON reply below, then review the lessons.",19);
  var r=Row(page);Btn(r,"copy AI prompt",()=>{Clipboard.SetText(prompt);MessageBox.Show("Prompt copied.");},pink);
  Btn(r,"← today",Home);
@@ -237,10 +357,16 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  try{
  if(args.Contains("--test")){
  testing=true;folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString());file=Path.Combine(folder,"library.json");
- var w=new Brightstep();Check(Clone(w.course));bool rejected=false;try{Check(new Course{title="Test",lessons={new Lesson{title="Bad link",url="javascript:alert(1)"}}});}catch{rejected=true;}if(!rejected)return 3;w.Toggle(w.lesson);w.lesson.notes="saved";w.Save();var v=new Brightstep();
+ var w=new Brightstep();if(w.db.courses.Count!=0)return 4;w.db.courses.Add(Sample());w.Home();Check(Clone(w.course));bool rejected=false;try{Check(new Course{title="Test",lessons={new Lesson{title="Bad link",url="javascript:alert(1)"}}});}catch{rejected=true;}if(!rejected)return 3;w.Toggle(w.lesson);w.lesson.notes="saved";w.Save();var v=new Brightstep();
  if(!v.course.lessons[0].done||v.lesson.notes!="saved"||Link("file:///C:/"))return 2;
- v.Home();v.Grade(v.lesson);v.FocusView();v.LibraryView();v.Edit(v.course);v.Edit(null,Clone(v.course));v.Import();v.Schedule();v.db.step=0;v.lesson.done=false;v.Home();((UIElement)v.Content).Measure(new Size(1050,760));((UIElement)v.Content).Arrange(new Rect(0,0,1050,760));
- var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(1050,760,96,96,PixelFormats.Pbgra32);bmp.Render(v.Content as Visual);
+ v.Home();v.Grade(v.lesson);v.FocusView();v.LibraryView();v.Edit(v.course);v.Edit(null,Clone(v.course));v.Import();v.Schedule();v.db.step=0;v.lesson.done=false;v.Home();v.Explain();
+ int width=args.Length>2?int.Parse(args[2]):1050;int height=args.Length>3?int.Parse(args[3]):760;
+ style=args.Length>5?int.Parse(args[5]):0;v.ApplyTheme();v.Adapt(width);
+ if(args.Contains("empty"))v.db.courses.Clear();
+ if(args.Contains("six")){foreach(var name in new[]{"Visual design","World history","Spanish","Ecology","Creative writing"}){var extra=Sample();extra.title=name;v.db.courses.Add(extra);}}
+ if(args.Contains("six"))v.LibraryView();else v.Home();
+ ((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));
+ ((UIElement)v.Content).UpdateLayout();((UIElement)v.Content).Measure(new Size(width,height));((UIElement)v.Content).Arrange(new Rect(0,0,width,height));var bmp=new System.Windows.Media.Imaging.RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);bmp.Render(v.Content as Visual);
  var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));using(var f=File.Create(args[1]))png.Save(f);
  File.Delete(file);File.Delete(file+".bak");Directory.Delete(folder);return 0;}
  using(var mutex=new System.Threading.Mutex(false,"Local\\BrightstepDesktop")){
@@ -248,3 +374,5 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  new Application().Run(new Brightstep());}return 0;
  }catch(Exception e){if(args.Contains("--test"))File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"Brightstep");return 1;}}
 }
+
+

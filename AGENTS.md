@@ -1,4 +1,14 @@
-﻿# Brightstep agent interface
+﻿# Brightstep for AI assistants
+
+Brightstep is an offline Windows self-study app. The learner has six course slots. Each course is a sequence of activities grouped by unit. Today shows one activity, plus the outline with completion and optional scores side by side. Focus mode saves work and notes. No account or network is needed.
+
+If you cannot run local commands, ask for topic, level, goal and time budget. Return one raw JSON object the learner can paste into Import / AI. Only the course title, nonempty lessons array and activity titles are required.
+
+{"title":"Observation","lessons":[{"unit":"Shape","type":"assignment","title":"Sketch a cup","minutes":5,"instructions":"Draw a cup. Compare its height and width with the original. Describe one correction.","rubric":"Identify a proportion and explain the change.","url":""}]}
+
+Use lesson, reading, assignment, quiz, project or review. Use 1–1440 whole minutes. Keep the first task short. Include enough material to work offline and a self-check. Optional http or https resources such as Khan Academy open externally. Learners mark completion manually. Never infer completion from a link opening. For tutoring, ask for the current activity and response, then give feedback against its rubric.
+
+# Brightstep agent interface
 
 Run bright.exe help for JSON commands and an example. Run build.ps1 first when working from a source checkout. Use UTF-8 files. stdout is JSON. Exit 0 means success, 1 means error. Use one writer at a time. Keep the desktop on Today or closed during changes. Today refreshes automatically.
 

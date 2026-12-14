@@ -2,9 +2,9 @@
 
 A portable offline self-study app for Windows 10/11 with .NET Framework 4.8. Run Brightstep.exe or build from source with .\build.ps1 in PowerShell. Run .\Brightstep.exe --test preview.png to exercise a temporary library and render the dashboard.
 
-![Today](preview.png)
+![Six-course example](preview.png)
 
-Choose start for a single lesson. Notes save while you type. Use the circles beside lessons to complete or reopen them. Click a lesson to jump to it. The algebra course is a removable example.
+Choose start for a single lesson. Notes save while you type. Use the circles beside lessons to complete or reopen them. Click a lesson to jump to it. A new library starts empty. Try demo opens an optional algebra course for review. Choose Manage to remove courses. Up to six courses fit in the library.
 
 ## Course exchange
 
@@ -18,3 +18,5 @@ Only HTTP and HTTPS links open in the default browser. Check destinations first.
 
 Remind me uses the installed Foul Imp agent when add_task is enabled. Choose a date and click add to send a one-time task, or copy the text. No automatic sync.
 See [AGENTS.md](AGENTS.md) for the local JSON command interface, schema and teaching workflow. Build produces both Brightstep.exe and bright.exe. The outline shows completion and optional scores together.
+
+The Theme menu previews Frutiger Metro, Frutiger Aero, Literary Chic, Digital Terminal, Aqua Lab · Technozen and Afterglow. The selection persists in theme.txt. Use AI guide on My courses or run bright.exe guide to get a self-contained introduction.
