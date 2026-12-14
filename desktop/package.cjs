@@ -2,8 +2,8 @@ const fs=require('node:fs'),path=require('node:path')
 ;(async()=>{
  const {packager}=await import('@electron/packager')
  const stage=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'bright-stage-'))
- for(const f of ['main.cjs','core.cjs','preload.cjs','ui.js','style.css','index.html','package.json','album'])fs.cpSync(f,path.join(stage,f),{recursive:true})
- for(const f of ['AGENTS.md','example.json','course.schema.json'])fs.copyFileSync('../'+f,path.join(stage,f))
+ for(const f of ['main.cjs','core.cjs','preload.cjs','ui.js','style.css','index.html','brightstep.svg','package.json','album'])fs.cpSync(f,path.join(stage,f),{recursive:true})
+ for(const f of ['LICENSE','NOTICE','AGENTS.md','example.json','course.schema.json'])fs.copyFileSync('../'+f,path.join(stage,f))
  await packager({dir:stage,name:'Brightstep',out:'dist',electronVersion:require('./package.json').devDependencies.electron,appBundleId:'org.brightstep.study',prune:false,overwrite:true,asar:true})
 })().catch(e=>{console.error(e);process.exitCode=1})
 

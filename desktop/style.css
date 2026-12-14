@@ -17,7 +17,12 @@ label{display:block;margin:14px 0;font-size:15px}input:not([type=checkbox]),text
 .metro .card,.metro article{background:var(--accent);color:white}.metro .card:nth-child(2){background:#007bb7}.metro .card:nth-child(3){background:#547e0a}.metro .card:nth-child(4){background:#7740b3}.metro .card:nth-child(5){background:#ba4600}.metro .card:nth-child(6){background:#007e73}.metro article button{background:white;color:#191927}.metro progress::-webkit-progress-value{background:#fff}
 .aero,.aqua{--ink:#08384c;--edge:#5797b0;--radius:13px;--accent:#006790;--shadow:inset 0 2px 1px white,inset 0 -1px 2px #eaffff,0 5px 12px #06436945;--panel:linear-gradient(#ffffffed,#d4eff9d9 55%,#f2fcffdd);--bg:linear-gradient(142deg,#7bcffa,#defaff 34%,#7bdee2 72%,#14a4b9)}
 .aero button:not(.card){background:linear-gradient(white,#e4f6ff 48%,#c1e4f5 50%,#ebf9ff)}.aero button.primary{background:linear-gradient(#35b2dc,#0075a4 48%,#004f80 50%,#008eb6)}
-.aero .card:before{content:'◈';display:grid;place-content:center;font-size:24px;color:white;background:radial-gradient(at 45% 80%,#83e4f8,#0075a4 58%,#014f7d);border-radius:50%;width:42px;height:42px;box-shadow:var(--shadow)}
+header strong{display:inline-flex;align-items:center}
+header strong:before{content:"";width:30px;height:34px;margin-right:9px;mask:url(brightstep.svg) center/contain no-repeat;background:var(--accent)}
+.aero header strong:before{background:linear-gradient(#00abe4,#004875)}
+.aqua header strong:before{background:linear-gradient(#008fc3,#289d67)}
+.afterglow header strong:before{background:linear-gradient(#ffd476,#ff8398)}
+.album header strong:before{background:linear-gradient(#ffbb28,#ca6100)}
 .aqua{--bg:linear-gradient(133deg,#f5fcff,#bee8f4 40%,#eef8fa 65%,#c3edd2);--radius:18px;--edge:#89bece;--panel:linear-gradient(#ffffffec,#e4f6fdac,#f5feffeb);--shadow:inset 0 2px white,0 6px 20px #04536c27;--accent:#007798}
 .aqua .card{text-align:center}.aqua .card.current{border:4px solid #05b9e4}.aqua button:hover,.aero button:hover{box-shadow:var(--shadow),0 0 0 2px #04c0e9,0 0 14px #00b2e771}.aqua progress::-webkit-progress-value,.aero progress::-webkit-progress-value{background:linear-gradient(#b9e969,#409408)}
 .literary{--bg:#f4efe6;--panel:#fffdf8;--edge:#d8c7ae;--accent:#984631;--ink:#302b25;--radius:6px;font-family:Georgia,serif}.literary em,.literary h1{font-style:italic}.literary article{border-left:3px solid var(--accent)}

@@ -48,7 +48,7 @@ jobs:
             chmod 4755 ../deb/opt/brightstep/chrome-sandbox
             ln -s /opt/brightstep/Brightstep ../deb/usr/bin/brightstep
             printf '[Desktop Entry]\nName=Brightstep\nType=Application\nExec=/opt/brightstep/Brightstep\nCategories=Education;\n' > ../deb/usr/share/applications/brightstep.desktop
-            printf 'Package: brightstep\nVersion: 0.2.0\nMaintainer: Brightstep <brightstep@localhost>\nArchitecture: %s\nDescription: Offline self-study\nDepends: libgtk-3-0, libnss3, libasound2 | libasound2t64, libgbm1, libnotify4, libxss1\n' "$(dpkg --print-architecture)" > ../deb/DEBIAN/control
+            printf 'Package: brightstep\nVersion: 0.3.0\nMaintainer: Brightstep <brightstep@localhost>\nArchitecture: %s\nDescription: Offline self-study\nDepends: libgtk-3-0, libnss3, libasound2 | libasound2t64, libgbm1, libnotify4, libxss1\n' "$(dpkg --print-architecture)" > ../deb/DEBIAN/control
             dpkg-deb -Zgzip -z3 --root-owner-group --build ../deb ../../Brightstep-Linux-${{ matrix.arch }}.deb
             sudo dpkg --unpack ../../Brightstep-Linux-${{ matrix.arch }}.deb
             xvfb-run -a /opt/brightstep/Brightstep --smoke-test
@@ -66,3 +66,44 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          ./build.ps1
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
+          & $compiler setup.iss
+          if ($LASTEXITCODE) { throw "Installer build failed" }
+          $dest = Join-Path $env:RUNNER_TEMP "BrightstepTest"
+          $setup = Start-Process .\Output\Brightstep-Setup.exe -ArgumentList "/VERYSILENT /NORESTART /DIR=`"$dest`"" -PassThru -Wait
+          if ($setup.ExitCode -or !(Test-Path "$dest\Brightstep.exe")) { throw "Install failed" }
+          & "$dest\bright.exe" guide | ConvertFrom-Json | Out-Null
+          if ($LASTEXITCODE) { throw "Guide failed" }
+          $remove = Start-Process "$dest\unins000.exe" -ArgumentList "/VERYSILENT /NORESTART" -PassThru -Wait
+          if ($remove.ExitCode -or (Test-Path "$dest\Brightstep.exe")) { throw "Uninstall failed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Brightstep-Windows
+          path: Output/Brightstep-Setup.exe
+  release:
+    needs: [build, windows]
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd files
+          sha256sum Brightstep-* > SHA256SUMS.txt
+          gh release create v0.3.0 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.3.0" --notes "Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."

@@ -127,13 +127,29 @@ partial class Brightstep {
  tile.ToolTip=title+"  ·  "+detail;
  System.Windows.Automation.AutomationProperties.SetName(tile,title+" "+detail);}
 
+ static readonly Geometry runner=LoadRunner();
+ static Geometry LoadRunner(){
+ using(var source=typeof(Brightstep).Assembly.GetManifestResourceStream("brightstep.svg")){
+ var svg=new System.Xml.XmlDocument();svg.Load(source);
+ var g=Geometry.Parse(svg.GetElementsByTagName("path")[0].Attributes["d"].Value);g.Freeze();return g;}}
+ void Brand(Panel parent){
+ var row=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
+ parent.Children.Add(new Viewbox{Child=row,StretchDirection=StretchDirection.DownOnly,HorizontalAlignment=HorizontalAlignment.Left,Height=36});
+ Brush fill=Raw(new[]{"#CC006B","#007DB3","#A34428","#80EDAB","#009DC4","#FFB45F"}[style]);
+ if(album)fill=Vertical("#FFBB28","#CA6100");
+ else if(style==1)fill=Vertical("#00ABE4","#004875");
+ else if(aqua)fill=Vertical("#008FC3","#289D67");
+ else if(style==5)fill=Vertical("#FFD476","#FF8398");
+ row.Children.Add(new System.Windows.Shapes.Path{Data=runner,Stretch=Stretch.Uniform,Width=30,Height=33,Fill=fill,Margin=new Thickness(0,0,9,0)});
+ var word=new StackPanel{VerticalAlignment=VerticalAlignment.Center};row.Children.Add(word);
+ if(desk)Wordmark(word,22);
+ else Label(word,"Brightstep",21,ink).FontWeight=FontWeights.SemiBold;}
  void Masthead(string title){
  bool library=title=="my courses",home=title=="today";
  var line=new DockPanel{Margin=Gap(3)};page.Children.Add(line);
  if(library||home){
  var r=Row(line,0);DockPanel.SetDock(r,Dock.Right);Theme(r);}
- var logo=Label(line,new[]{"B R I G H T S T E P","Brightstep","B R I G H T S T E P","brightstep.exe","Brightstep","B R I G H T S T E P"}[style],style==1||style==4?21:13,pink,7);
- logo.FontWeight=FontWeights.SemiBold;
+ Brand(line);
  if(library||home){
  string label=home?new[]{"today","Today","Today’s study","~/today","Today","Today"}[style]:new[]{"my courses","My courses","My library","~/courses","Course channels","My courses"}[style];
  var h=Label(page,label,style==0?57:style==3?34:40,ink);

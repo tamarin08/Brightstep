@@ -51,8 +51,7 @@ partial class Brightstep {
  var r=Row(bar,0);DockPanel.SetDock(r,Dock.Right);Theme(r);}
  var left=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
  bar.Children.Add(left);
- Glyph(left,"\uE8F1",22,pink).VerticalAlignment=VerticalAlignment.Center;
- var brand=new StackPanel{Margin=new Thickness(10,0,0,0)};left.Children.Add(brand);Wordmark(brand,22);
+ Brand(left);
  page.Children.Add(new Border{Height=aqua?2:1,Background=aqua?(Brush)new LinearGradientBrush(Color.FromRgb(12,152,202),Color.FromRgb(127,198,128),0):Raw("#D9CCBA"),Margin=Gap(8)});
  if(title!="my courses")Label(page,title=="today"?"Today":title,36,ink,14);}
  void StartNext(){
@@ -61,9 +60,8 @@ partial class Brightstep {
  void StudyDesk(int count){
  var intro=new DockPanel{Margin=Gap(15)};page.Children.Add(intro);
  var title=new StackPanel{VerticalAlignment=VerticalAlignment.Center};intro.Children.Add(title);
- if(!aqua)Small(title,"──   S E L F   S T U D Y",5);
  var mark=new Viewbox{StretchDirection=StretchDirection.DownOnly,HorizontalAlignment=HorizontalAlignment.Left};
- var branding=new StackPanel();if(aqua)Label(branding,"My courses",39,ink);else Wordmark(branding,54);mark.Child=branding;title.Children.Add(mark);
+ var branding=new StackPanel();Label(branding,"My courses",39,ink);mark.Child=branding;title.Children.Add(mark);
  Label(title,count==0?"Choose a subject to begin.":course.title+"   ·   "+course.lessons.Count(x=>x.done)+" of "+course.lessons.Count+" complete",17,Muted,4);
  var actions=Row(title,14);
  if(count>0)Btn(actions,aqua?"Course outline":"Continue   →",Home,pink);
