@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -48,7 +48,7 @@ partial class Brightstep:Window {
  static Button Btn(Panel p,string s,Action click,string bg=ink,string fg="White",int size=16){
  var b=new Button{Content=new TextBlock{Text=s,TextWrapping=TextWrapping.Wrap},Padding=new Thickness(17,10,17,11),Margin=new Thickness(0,0,7,7),BorderThickness=new Thickness(0),Background=Paint(bg),Foreground=Paint(fg),FontSize=size,Cursor=System.Windows.Input.Cursors.Hand};
  if(night&&(bg==ink||bg==pink||bg=="White"))b.Foreground=Raw("#151625");
- if(aero){b.Background=Crystal(fg=="White");b.Foreground=fg=="White"?Brushes.White:Raw("#093D53");} if(desk){b.FontFamily=new FontFamily("Segoe UI");if(bg==pink)b.Background=Glass(aqua?"#169FBE":"#AB5035",aqua?"#007096":"#903A25");} StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
+ if(aero){b.Background=Crystal(fg=="White");b.Foreground=fg=="White"?Brushes.White:Raw("#093D53");} if(desk){b.FontFamily=new FontFamily("Segoe UI");if(bg==pink)b.Background=Glass(aqua?"#169FBE":"#AB5035",aqua?"#007096":"#903A25");} if(aqua&&bg!="Transparent")b.Background=Pane(true,fg=="White");StyleButton(b);b.Click+=(o,e)=>Safe(click);p.Children.Add(b);return b;}
  static void Safe(Action a){try{a();}catch(Exception e){MessageBox.Show(e.Message,"Brightstep");}}
  static TextBox Field(Panel p,string name,string value,int height=38){
  Label(p,name,15,Muted,16);
@@ -136,7 +136,7 @@ partial class Brightstep:Window {
  Start(lesson.title);studying=true;var x=lesson;
  Btn(Row(page),"← Today",Home,"#EFEFF2",ink).ToolTip="Return to outline   ·   Esc";
  Label(page,course.title+"   ·   "+x.type+"   ·   "+x.minutes+" min",18,pink,12);
- var sheet=Box(page,"#F6F6F8",20);var frame=(Border)sheet.Parent;frame.Margin=Gap(16);frame.CornerRadius=new CornerRadius(desk?(aqua?12:6):radius);
+ var sheet=Box(page,"#F6F6F8",20);var frame=(Border)sheet.Parent;frame.Margin=Gap(16);frame.CornerRadius=new CornerRadius(desk?(aqua?12:6):radius);if(aqua||aero)Frost(frame);
  var reading=Label(sheet,x.instructions,style==2?21:19,ink);reading.LineHeight=30;
  if(Link(x.url))Btn(Row(page),"open "+new Uri(x.url).Host+"  ↗",()=>Process.Start(new ProcessStartInfo(new Uri(x.url).AbsoluteUri){UseShellExecute=true}),pink).ToolTip=x.url;
  if(!String.IsNullOrWhiteSpace(x.rubric))Label(sheet,"Self-check   /   "+x.rubric,16,Muted,16);
@@ -208,7 +208,7 @@ partial class Brightstep:Window {
  var content=new FrameworkElementFactory(typeof(ContentPresenter));
  content.SetBinding(FrameworkElement.HorizontalAlignmentProperty,new System.Windows.Data.Binding("HorizontalContentAlignment"){RelativeSource=System.Windows.Data.RelativeSource.TemplatedParent});
  border.AppendChild(content);
- var template=new ControlTemplate(typeof(Button)){VisualTree=border};
+ var optical=(aqua||aero)&&b.Background.ToString()!="#00FFFFFF";var template=new ControlTemplate(typeof(Button)){VisualTree=optical?OpticalFrame(border,b):border};
  {
  foreach(var prop in new[]{UIElement.IsMouseOverProperty,UIElement.IsKeyboardFocusWithinProperty}){
  var trigger=new Trigger{Property=prop,Value=true};
@@ -241,11 +241,11 @@ partial class Brightstep:Window {
  for(int i=0;i<count;i++){
  int idx=i;var c=db.courses[i];int done=c.lessons.Count(l=>l.done);
  var slot=new StackPanel{Margin=new Thickness(0,0,12,16)};grid.Children.Add(slot);
- var tile=Btn(slot,"",()=>{if(c!=course){db.current=idx;db.step=Math.Max(0,c.lessons.FindIndex(l=>!l.done));Save();}Home();});
+ var tile=Btn(slot,"",()=>{if(aqua&&c==course&&!compactList){StartNext();return;}if(c!=course){db.current=idx;db.step=Math.Max(0,c.lessons.FindIndex(l=>!l.done));Save();}Home();});
  tile.Margin=new Thickness();tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
  var next=c.lessons.FirstOrDefault(z=>!z.done);
  string detail=next==null?"Complete   ✓":(aero||style==5?"Next  ·  "+next.title:done+" of "+c.lessons.Count+" complete");
- Reveal(slot,i+1);if(desk)DeskCourse(tile,i,c,done);else DrawCard(tile,i%6,c.title,detail,done,c.lessons.Count,CourseIcon(c.title));
+ Reveal(slot,i+1);if(aqua&&!compactList)Channel(tile,i,c,done);else if(desk)DeskCourse(tile,i,c,done);else DrawCard(tile,i%6,c.title,detail,done,c.lessons.Count,CourseIcon(c.title));
  if(style==3)TerminalRow(tile,i,c,done);
  var tools=Row(slot,2);tools.Visibility=managing?Visibility.Visible:Visibility.Collapsed;
  Btn(tools,"remove",()=>{if(MessageBox.Show("Remove "+c.title+" and its notes? Export first to keep a copy.","Brightstep",MessageBoxButton.YesNo)==MessageBoxResult.Yes){db.courses.Remove(c);db.current=db.step=0;Save();LibraryView();}},paper,"#606570",14);}
@@ -256,7 +256,7 @@ partial class Brightstep:Window {
  System.Windows.Controls.Primitives.UniformGrid cards;
  void SetColumns(double w){
  int n=db.courses.Count;
- cards.Columns=desk?(compactList||w<605?1:2):w<535||style==3&&n>0?1:n==0||w<820?2:3;}
+ cards.Columns=aqua&&!compactList?(w<470?1:w<745?2:3):desk?(compactList||w<605?1:2):w<535||style==3&&n>0?1:n==0||w<820?2:3;}
  void ResizeCards(object o,SizeChangedEventArgs e){SetColumns(e.NewSize.Width);}
  void AddCard(Panel grid,string title,string detail,Action action,string a,string b){
  bool create=title=="create";
@@ -352,6 +352,7 @@ Choose type from lesson, reading, assignment, quiz, project or review. Use short
  new Application().Run(new Brightstep());}return 0;
  }catch(Exception e){if(args.Contains("--test"))File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"Brightstep");return 1;}}
 }
+
 
 
 

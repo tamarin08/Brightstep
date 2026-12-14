@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -30,7 +30,7 @@ partial class Brightstep {
  g.GradientStops.Add(new GradientStop(primary?Color.FromRgb(0,119,166):Color.FromArgb(217,232,248,255),.48));
  g.GradientStops.Add(new GradientStop(primary?Color.FromRgb(0,80,129):Color.FromArgb(195,201,232,248),.5));return g;}
  static void GlassCard(Button tile,int i,string title,string detail,int done,int total,string symbol){
- tile.Background=Glass("#FBFFFFFF","#CCEFFCFF");
+ tile.Background=Pane(false);
  tile.HorizontalContentAlignment=HorizontalAlignment.Stretch;
  tile.Padding=new Thickness(16,15,16,17);
  var stack=new StackPanel();tile.Content=stack;
@@ -39,7 +39,7 @@ partial class Brightstep {
  var hue=new[]{"#0087C8","#16A778","#DE6F16","#7358C0","#C64985","#1583A2"}[i];
  var gel=new RadialGradientBrush{GradientOrigin=new Point(.5,.86),Center=new Point(.5,.75),RadiusX=.6,RadiusY=.72};
  gel.GradientStops.Add(new GradientStop(Colors.White,-.5));gel.GradientStops.Add(new GradientStop(((SolidColorBrush)Raw(hue)).Color,.64));gel.GradientStops.Add(new GradientStop(Color.FromArgb(240,0,75,120),1));
- orb.RenderTransformOrigin=new Point(.5,.5);var shine=new TranslateTransform();orb.RenderTransform=shine;tile.MouseEnter+=(o,e)=>{if(motion)shine.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(0,-4,TimeSpan.FromMilliseconds(210)){AutoReverse=true});};orb.Children.Add(new System.Windows.Shapes.Ellipse{Fill=gel,Stroke=Brushes.White,StrokeThickness=1});
+ orb.Effect=Cast(false,false);orb.RenderTransformOrigin=new Point(.5,.5);var shine=new TranslateTransform();orb.RenderTransform=shine;tile.MouseEnter+=(o,e)=>{if(motion)shine.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(0,-4,TimeSpan.FromMilliseconds(210)){AutoReverse=true});};orb.Children.Add(new System.Windows.Shapes.Ellipse{Fill=gel,Stroke=Brushes.White,StrokeThickness=1});
  orb.Children.Add(new System.Windows.Shapes.Ellipse{Fill=Glass("#DFFFFFFF","#0AFFFFFF"),Height=18,Width=34,Margin=Gap(3),VerticalAlignment=VerticalAlignment.Top});
  var icon=Glyph(orb,symbol,22,"White");icon.HorizontalAlignment=HorizontalAlignment.Center;icon.VerticalAlignment=VerticalAlignment.Center;top.Children.Add(orb);
  var meta=Label(top,total==0?"":done==total?"Complete  ✓":done+" of "+total+" done",14,"#285973");
@@ -77,7 +77,7 @@ partial class Brightstep {
  d.Pop();}
  var brush=new DrawingBrush(group){Stretch=Stretch.Fill};brush.Freeze();return brush;}
  static Brush Backdrop(){
- if(desk)return DeskBg();if(aero)return Water();if(style==5)return Landscape(1,true);
+ if(aqua)return Mist();if(desk)return DeskBg();if(aero)return Water();if(style==5)return Landscape(1,true);
  if(style==4){
  var g=new DrawingGroup();using(var d=g.Open()){
  d.DrawRectangle(Raw("#F8FAFB"),null,new Rect(0,0,4,4));d.DrawRectangle(Raw("#E8EDF0"),null,new Rect(0,3,4,1));}
@@ -158,7 +158,7 @@ partial class Brightstep {
  edge.Margin=Gap(9);edge.CornerRadius=new CornerRadius(radius);
  edge.Background=aero?Glass("#F9FFFFFF","#D9ECFAFF"):style==0?Raw(metro[db.current%6]):style==2?Raw("#FFFCF7"):style==3?Raw("#132A20"):style==4?Finish("",""):Landscape(db.current,false);
  if(style==5){panel.Background=Raw("#D6221838");panel.Margin=new Thickness(-9);var inside=Box(panel,null,12);panel=inside;}
- if(desk){edge.BorderBrush=Raw(aqua?"#78C9E5":"#A34830");edge.BorderThickness=new Thickness(aqua?1:3,1,1,1);}string fg=desk||aero?ink:style==3?"#9AF5BB":"White";
+ if(desk){edge.BorderBrush=Raw(aqua?"#78C9E5":"#A34830");edge.BorderThickness=new Thickness(aqua?1:3,1,1,1);}if(aqua||aero)Frost(edge);string fg=desk||aero?ink:style==3?"#9AF5BB":"White";
  int done=c.lessons.Count(a=>a.done);
  Label(panel,c.title+"    /    "+done+" of "+c.lessons.Count+" complete",16,fg);
  Label(panel,x.title,style==3?27:32,fg,7);
@@ -176,6 +176,7 @@ partial class Brightstep {
  var body=new StackPanel{Margin=new Thickness(0,0,14,0)};wrap.Children.Add(body);
  Label(body,c.title,18,"#D6E9DD");Progress(body,done,c.lessons.Count,"#80E9AA","#294837");}
 }
+
 
 
 

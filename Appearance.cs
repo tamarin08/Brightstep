@@ -1,4 +1,4 @@
-﻿using System.IO;using System;
+using System.IO;using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -53,7 +53,7 @@ partial class Brightstep {
  var outline=new Border{BorderBrush=i==style?Raw(tones[style]):Raw(night?"#48504C":"#CED3D7"),BorderThickness=new Thickness(i==style?2:1),Background=Raw(panels[style]),CornerRadius=new CornerRadius(5)};
  btn.Content=outline;var inside=new StackPanel();outline.Child=inside;
  var art=new Grid{Height=108,ClipToBounds=true,Background=Artwork(i)};inside.Children.Add(art);
- if(i==4){var deck=Deck(true);art.Children.Add(new Viewbox{Child=deck,Height=107});} if(i==0||i==2||i==3){
+ if(i==0||i==2||i==3){
  var mark=Label(art,i==3?">_":"Aa",i==0?40:25,i==3?"#80E9AA":"#28212A");
  mark.FontFamily=new FontFamily(typefaces[i]);mark.VerticalAlignment=VerticalAlignment.Center;mark.HorizontalAlignment=i==0?HorizontalAlignment.Left:HorizontalAlignment.Center;
  if(i==0){mark.FontWeight=FontWeights.Bold;mark.Margin=new Thickness(20,0,0,12);}}
@@ -76,13 +76,14 @@ partial class Brightstep {
  d.DrawGeometry(null,new Pen(Raw("#A7D832"),9),Geometry.Parse("M-20 124 C52 69 90 158 148 83 S240 47 280 54"));
  foreach(int r in new[]{40,26,17})d.DrawEllipse(Raw(r==40?"#20B8D2":r==26?"#FFFCF5":"#EC4193"),null,new Point(181,61),r,r);
  d.DrawEllipse(Raw("#F2B92F"),null,new Point(226,18),10,10);
- }else if(n==4){d.DrawRectangle(Glass("#DAF5FF","#D7F7E6"),null,bounds);}else{
- if(n==3)for(int i=0;i<260;i+=13){var pen=new Pen(Raw("#234833"),.7);d.DrawLine(pen,new Point(i,0),new Point(i,114));d.DrawLine(pen,new Point(0,i),new Point(260,i));}
- foreach(int k in new[]{-1,1,0}){
- d.PushTransform(new RotateTransform(k*16,130,93));double left=97+k*18;var pen=new Pen(Raw(n==3?"#4C9776":"#BA965E"),1);
- d.DrawRectangle(Raw(n==3?"#112F23":"#FFFAEE"),pen,new Rect(left,16,66,84));
- foreach(int y in new[]{25,30,81,86,91})d.DrawLine(pen,new Point(left+9,y),new Point(left+54,y));d.Pop();}}
- d.Pop();}
+ }else if(n==4){
+ d.DrawRectangle(Mist(),null,bounds);
+ for(int i=0;i<6;i++){
+ double x=47+58*(i%3),y=9+50*(i/3);
+ d.DrawRoundedRectangle(Pane(true),new Pen(Raw(i==0?"#08AED9":"#FFFFFF"),i==0?4:2),new Rect(x,y,46,42),8,8);
+ d.DrawEllipse(Raw(i%2==0?"#069CCA":"#73B945"),null,new Point(x+23,y+20),9,9);}
+ }else{
+ for(int j=0;j<5;j++)d.DrawLine(new Pen(Raw(n==3?"#274F3B":"#D7C9B4"),1),new Point(0,15+j*21),new Point(260,15+j*21));} d.Pop();}
  return new DrawingBrush(g);}
  void SaveWriting(TextBlock status,TextBox box){
  status.Text="Saving…";
@@ -90,6 +91,7 @@ partial class Brightstep {
  catch(Exception ex){status.Text="Unsaved   ·   "+ex.Message;}}
  static string Words(string s){int count=System.Text.RegularExpressions.Regex.Matches(s??"",@"\S+").Count;return count+(count==1?" word":" words");}
 }
+
 
 
 
