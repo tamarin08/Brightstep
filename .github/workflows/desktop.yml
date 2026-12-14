@@ -43,6 +43,8 @@ jobs:
           else
             mkdir -p ../deb/opt/brightstep ../deb/usr/bin ../deb/usr/share/applications ../deb/DEBIAN
             cp -a . ../deb/opt/brightstep/
+            chmod -R a+rX,go-w ../deb/opt
+            chmod 755 ../deb/opt/brightstep/Brightstep ../deb/opt/brightstep/chrome_crashpad_handler
             chmod 4755 ../deb/opt/brightstep/chrome-sandbox
             ln -s /opt/brightstep/Brightstep ../deb/usr/bin/brightstep
             printf '[Desktop Entry]\nName=Brightstep\nType=Application\nExec=/opt/brightstep/Brightstep\nCategories=Education;\n' > ../deb/usr/share/applications/brightstep.desktop
