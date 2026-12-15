@@ -42,13 +42,14 @@ jobs:
             ditto -c -k --keepParent Brightstep.app ../../Brightstep-macOS-${{ matrix.arch }}.zip
           else
             mkdir -p ../deb/opt/brightstep ../deb/usr/bin ../deb/usr/share/applications ../deb/DEBIAN
+            install -Dm644 ../../brightstep.png ../deb/usr/share/icons/hicolor/512x512/apps/brightstep.png
             cp -a . ../deb/opt/brightstep/
             chmod -R a+rX,go-w ../deb/opt
             chmod 755 ../deb/opt/brightstep/Brightstep ../deb/opt/brightstep/chrome_crashpad_handler
             chmod 4755 ../deb/opt/brightstep/chrome-sandbox
             ln -s /opt/brightstep/Brightstep ../deb/usr/bin/brightstep
-            printf '[Desktop Entry]\nName=Brightstep\nType=Application\nExec=/opt/brightstep/Brightstep\nCategories=Education;\n' > ../deb/usr/share/applications/brightstep.desktop
-            printf 'Package: brightstep\nVersion: 0.6.0\nMaintainer: Brightstep <brightstep@localhost>\nArchitecture: %s\nDescription: Offline self-study\nDepends: libgtk-3-0, libnss3, libasound2 | libasound2t64, libgbm1, libnotify4, libxss1\n' "$(dpkg --print-architecture)" > ../deb/DEBIAN/control
+            printf '[Desktop Entry]\nName=Brightstep\nIcon=brightstep\nType=Application\nExec=/opt/brightstep/Brightstep\nCategories=Education;\n' > ../deb/usr/share/applications/brightstep.desktop
+            printf 'Package: brightstep\nVersion: 0.6.1\nMaintainer: Brightstep <brightstep@localhost>\nArchitecture: %s\nDescription: Offline self-study\nDepends: libgtk-3-0, libnss3, libasound2 | libasound2t64, libgbm1, libnotify4, libxss1\n' "$(dpkg --print-architecture)" > ../deb/DEBIAN/control
             dpkg-deb -Zgzip -z3 --root-owner-group --build ../deb ../../Brightstep-Linux-${{ matrix.arch }}.deb
             sudo dpkg --unpack ../../Brightstep-Linux-${{ matrix.arch }}.deb
             xvfb-run -a /opt/brightstep/Brightstep --smoke-test
@@ -106,4 +107,4 @@ jobs:
         run: |
           cd files
           sha256sum Brightstep-* > SHA256SUMS.txt
-          gh release view v0.6.0 --repo "$GITHUB_REPOSITORY" || gh release create v0.6.0 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.6.0" --notes "Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."
+          gh release view v0.6.1 --repo "$GITHUB_REPOSITORY" || gh release create v0.6.1 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.6.1" --notes "Adds the Brightstep runner app icon across Windows, macOS and Linux. Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."

@@ -1,6 +1,7 @@
 'use strict'
 const {app,screen,Notification,BrowserWindow,ipcMain,dialog,shell}=require('electron')
 const fs=require('node:fs'),path=require('node:path')
+const icon=process.platform==='linux'?path.join(__dirname,'brightstep.png'):undefined
 const argv=process.argv.slice(app.isPackaged?1:2)
 const smoke=argv[0]==='--smoke-test'
 if(smoke)process.env.BRIGHTSTEP_HOME=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'bright-test-'))
@@ -48,12 +49,12 @@ async function wallpaper(cmd){
  const calls={wallpaper,fullscreen:on=>win.setFullScreen(!!on),ask:require('./tutor.cjs').ask,
  notify:body=>{
  if(!Notification.isSupported())return false
- const n=new Notification({title:'Brightstep',body})
+ const n=new Notification({icon,title:'Brightstep',body})
  n.on('click',()=>{win.show();win.focus()});n.show();return true},
  chat:url=>{
  if(!['https://chatgpt.com/','https://claude.ai/','https://gemini.google.com/','https://chatgpt.com/dots'].includes(url))throw Error('Unknown service')
  if(!chat||chat.isDestroyed()){
- chat=new BrowserWindow({parent:win,title:'Brightstep Tutor',autoHideMenuBar:true,webPreferences:{partition:'persist:tutor',sandbox:true,nodeIntegration:false,contextIsolation:true}})
+ chat=new BrowserWindow({icon,parent:win,title:'Brightstep Tutor',autoHideMenuBar:true,webPreferences:{partition:'persist:tutor',sandbox:true,nodeIntegration:false,contextIsolation:true}})
  const wc=chat.webContents
  wc.session.setPermissionRequestHandler((w,p,cb)=>cb(false))
  wc.session.on('will-download',e=>e.preventDefault())
@@ -95,7 +96,7 @@ async function wallpaper(cmd){
  })
  function open(){
  const {width,height}=screen.getPrimaryDisplay().workAreaSize
- win=new BrowserWindow({title:'Brightstep',width:Math.min(width,1110),height:Math.min(height,845),minWidth:Math.min(width,340),minHeight:Math.min(height,310),show:!smoke,backgroundColor:'#ffffff',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
+ win=new BrowserWindow({icon,title:'Brightstep',width:Math.min(width,1110),height:Math.min(height,845),minWidth:Math.min(width,340),minHeight:Math.min(height,310),show:!smoke,backgroundColor:'#ffffff',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true,nodeIntegration:false}})
  for(const state of ['enter','leave'])win.on(state+'-full-screen',()=>win.webContents.send('focus-state',state==='enter'))
  win.webContents.on('before-input-event',(e,k)=>{
  if(k.type!=='keyDown'||!(k.control||k.meta)||!['+','=','-','0'].includes(k.key))return

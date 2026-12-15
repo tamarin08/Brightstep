@@ -18,7 +18,7 @@ partial class Brightstep {
  try{
  if(testing||Pref("alerts")=="")return;
  if(bell==null){
- bell=new System.Windows.Forms.NotifyIcon{Icon=System.Drawing.SystemIcons.Information,Visible=true,Text="Brightstep"};
+ bell=new System.Windows.Forms.NotifyIcon{Icon=System.Drawing.Icon.ExtractAssociatedIcon(typeof(Brightstep).Assembly.Location)??System.Drawing.SystemIcons.Information,Visible=true,Text="Brightstep"};
  bell.Click+=(o,e)=>{WindowState=WindowState.Normal;Activate();};
  var icon=bell;Closed+=(o,e)=>icon.Dispose();}
  bell.ShowBalloonTip(8000,"Brightstep",message,System.Windows.Forms.ToolTipIcon.Info);

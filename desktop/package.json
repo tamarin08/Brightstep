@@ -1,7 +1,7 @@
 {
   "name": "brightstep",
   "productName": "Brightstep",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "license": "Unlicense",
   "main": "main.cjs",
   "private": true,
