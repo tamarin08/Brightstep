@@ -58,22 +58,23 @@ partial class Brightstep {
  var group=new DrawingGroup();var rand=new Random(384+i);
  using(var d=group.Open()){
  var frame=new Rect(0,0,400,230);d.PushClip(new RectangleGeometry(frame));
+ bool dawn=dusk&&alternate&&style==5;
  if(dusk){
  var sky=Glass(new[]{"#191435","#171E45","#291F48","#191934","#251938","#151F43"}[i%6],new[]{"#F68472","#A184E8","#ECA067","#CF638C","#E97751","#788CD9"}[i%6]);
- if(alternate&&style==5)sky=(LinearGradientBrush)VerticalAlt("#F7DFFF","#FFCAAF");d.DrawRectangle(sky,null,frame);
- for(int j=0;j<93;j++) {double r=rand.NextDouble()*.9+.2;d.DrawEllipse(Raw("#ADFFF5D4"),null,new Point(rand.Next(400),rand.Next(175)),r,r);}
+ if(dawn)sky=(LinearGradientBrush)VerticalAlt(new[]{"#F4E3FF","#E4E7FF","#FFE9E9"}[i%3],"#FFD1AE");d.DrawRectangle(sky,null,frame);
+ for(int j=0;j<93;j++) {double r=rand.NextDouble()*.9+.2;d.DrawEllipse(Solid("#ADFFF5D4"),null,new Point(rand.Next(400),rand.Next(175)),r,r);}
  var sun=new Point(322+i%3*13,139-i%2*13);
  d.DrawEllipse(new RadialGradientBrush(Color.FromArgb(140,255,162,112),Colors.Transparent),null,sun,82,82);
- if(i%2==0)d.DrawEllipse(Glass("#FFF1B6","#FF9464"),null,sun,23,23);
- else {var moon=new CombinedGeometry(GeometryCombineMode.Exclude,new EllipseGeometry(sun,24,24),new EllipseGeometry(new Point(sun.X+10,sun.Y-7),21,21));d.DrawGeometry(Raw("#FFDEBE"),null,moon);}
+ if(i%2==0)d.DrawEllipse(VerticalAlt("#FFF9D1","#FF9751"),null,sun,23,23);
+ else {var moon=new CombinedGeometry(GeometryCombineMode.Exclude,new EllipseGeometry(sun,24,24),new EllipseGeometry(new Point(sun.X+10,sun.Y-7),21,21));d.DrawGeometry(Solid(dawn?"#FFF9DB":"#FFDEBE"),null,moon);}
  for(int j=0;j<4;j++){
  var mountain=new StreamGeometry();using(var path=mountain.Open()){
  path.BeginFigure(new Point(0,231),true,true);
  for(int n=0;n<=42;n++)path.LineTo(new Point(n*10,157+j*19+Math.Sin(n*.27+i+j*2)*14+rand.Next(11)),true,false);
  path.LineTo(new Point(420,231),true,false);}
- d.DrawGeometry(Raw(new[]{"#70507D","#49376A","#30264C","#181831"}[j]),null,mountain);}
+ d.DrawGeometry(dawn?Solid(new[]{"#F4BDC2","#D9A4C5","#BF91BC","#9974A9"}[j]):Raw(new[]{"#70507D","#49376A","#30264C","#181831"}[j]),null,mountain);}
  }
- if(dusk&&!backdrop)d.DrawRectangle(new LinearGradientBrush(Color.FromArgb(160,21,12,47),Colors.Transparent,0),null,frame);
+ if(dusk&&!backdrop)d.DrawRectangle(new LinearGradientBrush(dawn?Color.FromArgb(186,255,249,245):Color.FromArgb(160,21,12,47),Colors.Transparent,0),null,frame);
  d.Pop();}
  var brush=new DrawingBrush(group){Stretch=Stretch.Fill};brush.Freeze();return brush;}
  static Brush Backdrop(){
@@ -84,7 +85,7 @@ partial class Brightstep {
  for(int k=0;k<(style==3?24:1);k++)grid.ColumnDefinitions.Add(new ColumnDefinition());
  for(int k=0;k<grid.ColumnDefinitions.Count;k++){
  double fraction=Math.Max(0,Math.Min(1,(double)done/total*grid.ColumnDefinitions.Count-k));
- var segment=new Grid{Background=Raw(track),Margin=new Thickness(0,0,style==3?3:0,0)};
+ var segment=new Grid{Background=alternate&&style==5?Solid("#E4CADB"):Raw(track),Margin=new Thickness(0,0,style==3?3:0,0)};
  Grid.SetColumn(segment,k);grid.Children.Add(segment);
  var bar=new Border{Background=Raw(col),RenderTransform=new ScaleTransform(fraction,1)};
  Grow(bar,fraction);segment.Children.Add(bar);}}
@@ -127,7 +128,7 @@ partial class Brightstep {
  if(alternate&&style==0)foot.Foreground=Brushes.White;foot.TextWrapping=TextWrapping.NoWrap;foot.TextTrimming=TextTrimming.CharacterEllipsis;
  if(style==2||light)foot.TextAlignment=TextAlignment.Center;
  if(aero||style==5){
- var b=new Border{Background=Raw(aero?"#CE003E54":"#D51E1635"),CornerRadius=new CornerRadius(6),Margin=new Thickness(-7,19,-7,-7),Padding=new Thickness(8,5,8,8)};
+ var b=new Border{Background=style==5&&alternate?Solid("#EDFFF8F4"):Raw(aero?"#CE003E54":"#D51E1635"),CornerRadius=new CornerRadius(6),Margin=new Thickness(-7,19,-7,-7),Padding=new Thickness(8,5,8,8)};
  var inner=new StackPanel();body.Children.Remove(foot);body.Children.Add(b);b.Child=inner;inner.Children.Add(foot);foot.Margin=new Thickness();body=inner;}
  if(!add)Progress(body,done,total,light?accents[i]:style==3?"#78EFA4":style==2?"#F0CA86":style==5?"#FFBD78":"#FFFFFF",light?"#DBE6EA":"#47FFFFFF");
  else body.Children.Add(new Border{Height=15});
@@ -180,7 +181,7 @@ partial class Brightstep {
  var panel=Box(page,null,19);var edge=(Border)panel.Parent;
  edge.Margin=Gap(9);edge.CornerRadius=new CornerRadius(radius);
  edge.Background=album?Raw("#60242120"):aero?Glass("#F9FFFFFF","#D9ECFAFF"):style==0?Solid(metro[db.current%6]):style==2?Raw("#FFFCF7"):style==3?Raw("#132A20"):style==4?Finish("",""):Landscape(db.current,false);
- if(style==5){panel.Background=Raw("#D6221838");panel.Margin=new Thickness(-9);var inside=Box(panel,null,12);panel=inside;}
+ if(style==5){panel.Background=alternate?Solid("#BCFFF8F3"):Raw("#D6221838");panel.Margin=new Thickness(-9);var inside=Box(panel,null,12);panel=inside;}
  if(desk){edge.BorderBrush=Raw(aqua?"#78C9E5":"#A34830");edge.BorderThickness=new Thickness(aqua?1:3,1,1,1);}if(aqua||aero)Frost(edge);string fg=alternate?ink:desk||aero?ink:style==3?"#9AF5BB":"White";
  int done=c.lessons.Count(a=>a.done);
  Label(panel,c.title+"    /    "+done+" of "+c.lessons.Count+" complete",16,fg);

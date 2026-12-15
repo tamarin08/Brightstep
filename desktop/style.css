@@ -124,7 +124,7 @@ body:is(.aqua,.aero).dark dialog{background:#102f48}
 body.terminal.light{--bg:#f0faf3;--ink:#153b25;--accent:#09613b;--panel:#d7efdf;--active:white;--edge:#8abb99}
 body.terminal.light small{color:#52542a}
 body.afterglow.light{--bg:linear-gradient(#f9e9ff,#ffdcc1);--panel:#fff4ee;--ink:#39213f;--accent:#963767;--active:white}
-body.afterglow.light .card{background:radial-gradient(circle at 86% 15%,#ffab54 0 11px,transparent 12px),linear-gradient(150deg,#f6dcff,#ffcdac);color:var(--ink)}
+body.afterglow.light .card{background:linear-gradient(90deg,#fff9f5bf,transparent),radial-gradient(circle at 88% 24%,#fff8ce 0 12px,transparent 13px),linear-gradient(165deg,#f4e3ff,#ffd1ae 72%,#f4bdc2 72%,#d9a4c5 83%,#bf91bc 83%);color:var(--ink)}body.afterglow.light .card small{background:#fff8f4ed;color:#492543;padding:5px 8px;border-radius:7px}body.afterglow.light header strong:before{background:#963767}
 body.album.light{--bg:#fffcf7;--panel:#fffaf5be;--ink:#27201c;--accent:#854910;--active:white;--edge:#a69d9090}
 body.album.light main{background:#fffcf7c9}
 body.album.light :is(.card,dialog,select){background:var(--panel);color:var(--ink)}
