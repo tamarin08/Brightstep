@@ -1,4 +1,4 @@
-name: Publish tested packages for 0.6.0
+name: Publish tested packages for 0.6.1
 on:
   push:
     branches: [main]
@@ -9,15 +9,15 @@ on:
 permissions:
   actions: read
   contents: write
-concurrency: brightstep-060
+concurrency: brightstep-061
 jobs:
   packages:
-    if: github.event_name == 'push' || github.event.workflow_run.id == 49643923210
+    if: github.event_name == 'push' || github.event.workflow_run.id == 49651318497
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          run-id: 49643923210
+          run-id: 49651318497
           github-token: ${{ github.token }}
           path: files
           merge-multiple: true
@@ -28,8 +28,8 @@ jobs:
           cd files
           test -f Brightstep-Setup.exe && test -f Brightstep-Linux-x64.deb && test -f Brightstep-Linux-arm64.deb || exit 1
           sha256sum Brightstep-* > SHA256SUMS.txt
-          release=483865518
-          test "$(gh api repos/$GH_REPO/releases/$release --jq .tag_name)" = v0.6.0
+          release=483910536
+          test "$(gh api repos/$GH_REPO/releases/$release --jq .tag_name)" = v0.6.1
           for file in Brightstep-*; do
             if ! gh api repos/$GH_REPO/releases/$release/assets --jq '.[].name' | grep -Fxq "$file"; then
               gh api "https://uploads.github.com/repos/$GH_REPO/releases/$release/assets?name=$file" -H "Content-Type: application/octet-stream" --input "$file" --silent
@@ -38,5 +38,5 @@ jobs:
           if ! gh api repos/$GH_REPO/releases/$release/assets --jq '.[].name' | grep -Fxq SHA256SUMS.txt; then
             gh api "https://uploads.github.com/repos/$GH_REPO/releases/$release/assets?name=SHA256SUMS.txt" -H "Content-Type: text/plain" --input SHA256SUMS.txt --silent
           elif test -f Brightstep-macOS-arm64.zip || test -f Brightstep-macOS-x64.zip; then
-            gh release upload v0.6.0 SHA256SUMS.txt --clobber
+            gh release upload v0.6.1 SHA256SUMS.txt --clobber
           fi
