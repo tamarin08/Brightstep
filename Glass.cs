@@ -6,9 +6,11 @@ using System.Windows.Media.Effects;
 using System.Windows.Media.Animation;
 using System.Windows.Data;
 partial class Brightstep {
+ static Brush VerticalAlt(string a,string b){return new LinearGradientBrush(((SolidColorBrush)Solid(a)).Color,((SolidColorBrush)Solid(b)).Color,90);}
  static Brush Pane(bool cool,bool strong=false){
  var g=new LinearGradientBrush{EndPoint=new Point(cool?0:.14,1)};
  var stops=cool?new[]{"#DCFFFFFF","#83FFFFFF","#66E3F8FF","#B8FFFFFF"}:new[]{"#FCFFFFFF","#CCEBF9FF","#A9D9F0FA","#EBF6FFFF"};
+ if(alternate&&!strong)return VerticalAlt(cool?"#EC245669":"#F82A5269",cool?"#D0113441":"#DE102F48");
  if(strong)stops=new[]{"#FF50C6E4","#FF008ABC","#FF00689E","#FF028BBC"};
  double[] positions={0,cool?.34:.29,cool?.9:.59,1};
  for(int i=0;i<4;i++)g.GradientStops.Add(new GradientStop(((SolidColorBrush)Raw(stops[i])).Color,positions[i]));
@@ -65,9 +67,9 @@ partial class Brightstep {
  layers.Children.Add(new Border{Background=Pane(aqua),CornerRadius=new CornerRadius(aqua?17:12),BorderBrush=Vertical("#FFFFFF","#40FFFFFF"),BorderThickness=new Thickness(1,2,1,1),Effect=Cast(aqua,true)});
  var inside=new Border{Child=body,Padding=edge.Padding};edge.Padding=new Thickness(0);
  layers.Children.Add(inside);edge.Child=layers;}
- static Brush mist;
+ static Brush mist;static bool mistDark;
  static Brush Mist(){
- if(mist!=null)return mist;
+ if(mist!=null&&mistDark==alternate)return mist;mistDark=alternate;
  var group=new DrawingGroup();
  var area=new Rect(0,0,1120,960);
  using(var d=group.Open()){
@@ -76,12 +78,12 @@ partial class Brightstep {
  sky.GradientStops.Add(new GradientStop(Color.FromRgb(164,230,247),.36));
  sky.GradientStops.Add(new GradientStop(Color.FromRgb(217,248,250),.64));
  sky.GradientStops.Add(new GradientStop(Color.FromRgb(167,236,207),1));
- d.DrawRectangle(sky,null,area);
+ if(alternate){sky.GradientStops.Clear();sky.GradientStops.Add(new GradientStop(Color.FromRgb(9,32,53),0));sky.GradientStops.Add(new GradientStop(Color.FromRgb(12,69,79),.48));sky.GradientStops.Add(new GradientStop(Color.FromRgb(10,49,44),1));}d.DrawRectangle(sky,null,area);
  using(var stream=typeof(Brightstep).Assembly.GetManifestResourceStream("aqua.svg")){
  var svg=new System.Xml.XmlDocument();svg.Load(stream);
  foreach(System.Xml.XmlElement layer in svg.GetElementsByTagName("path")){
  var shape=Geometry.Parse(layer.GetAttribute("d")).Clone();
- var brush=Raw(layer.GetAttribute("fill")).Clone();
+ var brush=Solid(layer.GetAttribute("fill")).Clone();
  brush.Opacity=Double.Parse(layer.GetAttribute("opacity"),System.Globalization.CultureInfo.InvariantCulture);
  if(layer.HasAttribute("transform")){
  var parts=layer.GetAttribute("transform").Split(new[]{'(',')',' '},StringSplitOptions.RemoveEmptyEntries);
@@ -102,9 +104,9 @@ partial class Brightstep {
  inner.Children.Add(face);
  var tone=new[]{"#0084BE","#379723","#007BA5","#007C7C","#408E13","#126ECB"}[i];
  var light=new[]{"#59DEFD","#A4E958","#52DAF1","#49D4BE","#BAE84C","#65DBFF"}[i];
- face.Children.Add(new Border{Background=Vertical(light,tone),CornerRadius=new CornerRadius(19),Effect=Cast(true,false),BorderBrush=Vertical("#FFFFFFFF","#7DFFFFFF"),BorderThickness=new Thickness(2)});
+ face.Children.Add(new Border{Background=VerticalAlt(light,tone),CornerRadius=new CornerRadius(19),Effect=Cast(true,false),BorderBrush=Vertical("#FFFFFFFF","#7DFFFFFF"),BorderThickness=new Thickness(2)});
  var icon=Glyph(face,CourseIcon(c.title),42,"White");
- icon.HorizontalAlignment=HorizontalAlignment.Center;icon.VerticalAlignment=VerticalAlignment.Center;
+ if(alternate)icon.Foreground=Brushes.White;icon.HorizontalAlignment=HorizontalAlignment.Center;icon.VerticalAlignment=VerticalAlignment.Center;
  icon.Effect=new DropShadowEffect{BlurRadius=2,ShadowDepth=2,Opacity=.38,Color=Color.FromRgb(0,76,65)};
  face.Children.Add(new Border{Background=Vertical("#B0FFFFFF","#0FFFFFFF"),CornerRadius=new CornerRadius(21,21,28,12),Height=32,Margin=new Thickness(3),VerticalAlignment=VerticalAlignment.Top});
  var name=Label(inner,c.title,20,ink,9);name.FontWeight=FontWeights.SemiBold;name.TextAlignment=TextAlignment.Center;
@@ -112,7 +114,7 @@ partial class Brightstep {
  foreach(var label in new[]{name,detail}){label.TextWrapping=TextWrapping.NoWrap;label.TextTrimming=TextTrimming.CharacterEllipsis;}
  Progress(inner,done,c.lessons.Count,"#6DBB40","#C5DEDD");
  var bottom=Label(dock,current?(next==null?"Review":"Open course   →"):done+" of "+c.lessons.Count+" complete",15,current?"White":"#356474",4);
- bottom.FontWeight=FontWeights.SemiBold;bottom.TextAlignment=TextAlignment.Center;
+ if(alternate)bottom.Foreground=Paint(ink);bottom.FontWeight=FontWeights.SemiBold;bottom.TextAlignment=TextAlignment.Center;
  tile.ToolTip=c.title;System.Windows.Automation.AutomationProperties.SetName(tile,c.title);
  }
 }

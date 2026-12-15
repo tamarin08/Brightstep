@@ -51,7 +51,7 @@ The Theme menu previews Chromatic, Aero, Literary, Terminal, Aqua, Afterglow and
 
 ## Appearance
 
-Choose Theme or press Ctrl+T from My courses or Today. Escape or a click outside the gallery dismisses it. Escape from a lesson returns to Today. Responses and notes display their word count and save status. The gallery adapts the illustrated choices, active indicator, and hover behavior from Onion Type's AestheticPicker, ThemeArt and studio styles for WPF. All artwork renders offline.
+Use the sun or moon beside Tutor to switch between light and dark. Brightstep remembers this preference across themes and restarts. Choose Theme or press Ctrl+T from My courses or Today. Escape or a click outside the gallery dismisses it. Escape from a lesson returns to Today. Responses and notes display their word count and save status. The gallery adapts the illustrated choices, active indicator, and hover behavior from Onion Type's AestheticPicker, ThemeArt and studio styles for WPF. All artwork renders offline.
 
 ![Theme gallery](themes.png)
 

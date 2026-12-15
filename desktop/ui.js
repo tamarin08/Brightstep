@@ -5,9 +5,17 @@ const themes=['metro','aero','literary','terminal','aqua','afterglow','album']
 const photos=["08","clock","03","05","06"]
 let preview=null
 const selectedPhoto=()=>photos.includes(localStorage.pic)?localStorage.pic:'08'
+function darkMode(name){return localStorage.brightness?localStorage.brightness==='dark':['terminal','afterglow','album'].includes(name)}
+function updateBrightness(){
+ const dark=darkMode(themes.find(t=>document.body.classList.contains(t)))
+ document.body.classList.toggle('dark',dark);document.body.classList.toggle('light',!dark)
+ const b=$('[data-action=brightness]')
+ if(b){b.textContent=dark?'☾':'☀';b.title=dark?'Switch to light mode':'Switch to dark mode';b.setAttribute('aria-label',b.title)}
+}
 function look(i){
  const name=themes[i]||'metro'
  document.body.className=name+' pic'+selectedPhoto()+(localStorage.calm==='yes'?' calm':'')
+ updateBrightness()
  if(name==='aero')$('#wall').src='album/'+selectedPhoto()+'.jpg'
  if(name==='album')$('#wall').src=albumURL||'landscape.jpg'
 }
@@ -64,8 +72,8 @@ window.addEventListener('focus-leave',()=>focusState(false))
 function page(id,title,content){
  if(id!=='focus'&&main.classList.contains('focused')){focusState(false);bright('fullscreen',false)}
  view=id
- main.innerHTML=`<header><strong>Bright<em>step</em></strong>${localStorage.theme==="album"&&!albumURL?btn("Photos","photos"):["album","aero"].includes(localStorage.theme)?btn("‹","prev")+btn("Photos","photos")+btn("›","next"):""}<nav>${btn("Tutor","tutor")+btn("Study","tasks")}${btn('AI guide','guide')}${btn('Theme  ▾','themes')}</nav></header><div id="warning" role="alert"></div><section><h1>${esc(title)}</h1>${content}</section>`
- window.scrollTo(0,0);updateClock()
+ main.innerHTML=`<header><strong>Bright<em>step</em></strong>${localStorage.theme==="album"&&!albumURL?btn("Photos","photos"):["album","aero"].includes(localStorage.theme)?btn("‹","prev")+btn("Photos","photos")+btn("›","next"):""}<nav>${btn("☀","brightness")+btn("Tutor","tutor")+btn("Study","tasks")}${btn('AI guide','guide')}${btn('Theme  ▾','themes')}</nav></header><div id="warning" role="alert"></div><section><h1>${esc(title)}</h1>${content}</section>`
+ updateBrightness();window.scrollTo(0,0);updateClock()
 }
 function popup(title,html){
  modal.innerHTML=`<header><h2>${esc(title)}</h2>${btn('Close','close')}</header>${html}<footer role="alert"></footer>`
@@ -356,6 +364,7 @@ setInterval(checkPlan,30000)
 async function act(id){
  const [key,n]=id.split(':'),i=Number(n)
 
+ if(key==='brightness'){localStorage.brightness=document.body.classList.contains('dark')?'light':'dark';return updateBrightness()}
  if(key==='alerts')return popup('Notifications','<p>While Brightstep is open or minimized, get one daily reminder for unfinished plans and a focus timer alert.</p><label>'+(localStorage.alerts?'On':'Off')+' · Reminder time<input id="alarm" type="time" value="'+esc(localStorage.alerts||'09:00')+'"></label>'+btn('Enable and test','enableAlerts','primary')+btn('Turn off','disableAlerts'))
  if(key==='enableAlerts'){if(!$('#alarm').value)throw Error('Choose a time.');localStorage.alerts=$('#alarm').value;notifyStudy('Study reminders are on.');return modal.close()}
  if(key==='disableAlerts'){localStorage.removeItem('alerts');return modal.close()}
@@ -546,6 +555,7 @@ const ready=(async()=>{
 ready.catch(e=>main.textContent=e.message)
 async function smokeTest(){
  await ready
+ await act('brightness');look(0);if(!document.body.classList.contains('dark'))throw Error('Dark mode lost');await act('brightness');look(3);if(!document.body.classList.contains('light'))throw Error('Light mode lost');localStorage.removeItem('brightness');look(0)
  await act('tutor')
  for(const m of ['Embed','API Key','Codex','Dot','Local']){
  await act('mode:'+m)

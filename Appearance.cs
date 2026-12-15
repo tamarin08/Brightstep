@@ -78,9 +78,15 @@ partial class Brightstep {
  if(studying&&e.Key==Key.Escape){e.Handled=true;Home();}}
  void Navigation(DockPanel parent){
  var r=Row(parent,0);Theme(r);
- Action<double> arrange=w=>{var side=w>=680?Dock.Right:Dock.Top;if(DockPanel.GetDock(r)!=side)DockPanel.SetDock(r,side);};
+ Action<double> arrange=w=>{var side=w>=740?Dock.Right:Dock.Top;if(DockPanel.GetDock(r)!=side)DockPanel.SetDock(r,side);};
  arrange(page.ActualWidth);parent.SizeChanged+=(o,e)=>arrange(e.NewSize.Width);}
+ void ToggleBrightness(){bool dark=preferredDark??night;Pref("brightness",dark?"light":"dark");preferredDark=!dark;mist=null;ApplyTheme();Redraw();}
  void Theme(Panel row){
+ bool dark=preferredDark??night;
+ var toggle=Btn(row,dark?"☾":"☀",ToggleBrightness,"#EFEFF2",ink,19);
+ toggle.FontFamily=new FontFamily("Segoe UI Symbol");toggle.Padding=new Thickness(12,6,12,7);
+ toggle.ToolTip=dark?"Switch to light mode":"Switch to dark mode";
+ System.Windows.Automation.AutomationProperties.SetName(toggle,(string)toggle.ToolTip);
  Btn(row,"Tutor",Tutor,"#EFEFF2",ink,15);Btn(row,"Study",Study,"#EFEFF2",ink,15);
  if(aero||album){
  if(!album||selected!=null)foreach(int delta in new[]{-1,1}){
