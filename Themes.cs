@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows.Media.Animation;
 
 partial class Brightstep {
- static string[] metro={"#CC006B","#007AB7","#568108","#773CB4","#BF4600","#007D77"};
+ static string[] metro={"#D40074","#007AB7","#568108","#773CB4","#BF4600","#007D77"};
  static string[] covers={"#743836","#235D59","#324C69","#674461","#74512F","#495637"};
  static string[] accents={"#077FBF","#19A789","#BD5F29","#9657B2","#CD4D79","#5078C7"};
  static string[] glyph={"\uE8EF","\uE790","\uE774","\uE8C1","\uE909","\uE768"};
@@ -142,7 +142,7 @@ partial class Brightstep {
  void Brand(Panel parent){
  var row=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
  parent.Children.Add(new Viewbox{Child=row,StretchDirection=StretchDirection.DownOnly,HorizontalAlignment=HorizontalAlignment.Left,Height=36});
- Brush fill=Raw(new[]{"#CC006B","#007DB3","#A34428","#80EDAB","#009DC4","#FFB45F","#FFCE7C"}[style]);
+ Brush fill=Raw(new[]{"#D40074","#007DB3","#A34428","#80EDAB","#009DC4","#FFB45F","#FFCE7C"}[style]);
  if(album)fill=Paint(pink);
  else if(style==1)fill=Vertical("#00ABE4","#004875");
  else if(aqua)fill=Vertical("#008FC3","#289D67");

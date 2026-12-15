@@ -107,4 +107,4 @@ jobs:
         run: |
           cd files
           sha256sum Brightstep-* > SHA256SUMS.txt
-          gh release view v0.6.1 --repo "$GITHUB_REPOSITORY" || gh release create v0.6.1 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.6.1" --notes "Adds the Brightstep runner app icon across Windows, macOS and Linux. Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."
+          gh release view v0.6.1 --repo "$GITHUB_REPOSITORY" || gh release create v0.6.1 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.6.1" --notes "Chromatic app icons, multi-turn tutoring and custom HTTPS chat websites. Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."

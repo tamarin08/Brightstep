@@ -51,11 +51,14 @@ async function wallpaper(cmd){
  if(!Notification.isSupported())return false
  const n=new Notification({icon,title:'Brightstep',body})
  n.on('click',()=>{win.show();win.focus()});n.show();return true},
+ checkSite:require('./tutor.cjs').checkSite,
  chat:url=>{
- if(!['https://chatgpt.com/','https://claude.ai/','https://gemini.google.com/','https://chatgpt.com/dots'].includes(url))throw Error('Unknown service')
+ url=require('./tutor.cjs').checkSite(url)
  if(!chat||chat.isDestroyed()){
  chat=new BrowserWindow({icon,parent:win,title:'Brightstep Tutor',autoHideMenuBar:true,webPreferences:{partition:'persist:tutor',sandbox:true,nodeIntegration:false,contextIsolation:true}})
  const wc=chat.webContents
+ chat.on('page-title-updated',e=>e.preventDefault())
+ wc.on('did-navigate',(_,address)=>chat.setTitle('Brightstep Tutor · '+new URL(address).host))
  wc.session.setPermissionRequestHandler((w,p,cb)=>cb(false))
  wc.session.on('will-download',e=>e.preventDefault())
  wc.setWindowOpenHandler(({url})=>{if(url.startsWith('https://'))wc.loadURL(url).catch(()=>{});return {action:'deny'}})

@@ -291,29 +291,60 @@ async function updateFile(f){
 }
 
 
-let tutorKey='',chatURL='',asking=false
+let tutorKey='',chatURL='',activeChat
+const chats=new Map()
+function chooseChat(){
+ const id=JSON.stringify([localStorage.tutor,localStorage.tutor==='Local'?localStorage.engine||'ollama':'',$('[name=model]')?.value.trim(),chatURL])
+ if(!chats.has(id))chats.set(id,{turns:[],draft:'',pending:'',error:''})
+ activeChat=chats.get(id)
+ $('#question').value=activeChat.draft
+ drawChat()
+}
+function drawChat(){
+ const log=$('#reply')
+ if(!log||!activeChat)return
+ const {turns,pending,error}=activeChat
+ log.innerHTML=turns.map(t=>'<div class="turn '+t.role+'"><strong>'+(t.role==='user'?'You':'Tutor')+'</strong><div>'+esc(t.content)+'</div></div>').join('')+
+ (pending?'<div class="turn user">'+esc(pending)+'</div><p>Thinking…</p>':turns.length?'':'<p>What would you like to work through?</p>')+
+ (error?'<p role="alert">'+esc(error)+'</p>':'')
+ log.scrollTop=log.scrollHeight
+ for(const b of modal.querySelectorAll('[data-action=ask],[data-action=newChat]'))b.disabled=!!pending
+}
 function tutor(mode){
  const modes=['Embed','API Key','Codex','Dot','Local']
  if(!modes.includes(mode))mode='Local'
- const prompt=$('#question')?.value||'',answer=$('#reply')?.textContent||''
  localStorage.tutor=mode
  const web=mode==='Dot'||mode==='Embed',local=mode==='Local',api=mode==='API Key'
  const lm=localStorage.engine==='lm'
  const urls=['https://chatgpt.com/','https://claude.ai/','https://gemini.google.com/']
- chatURL=mode==='Dot'?'https://chatgpt.com/dots':urls[Number(localStorage.site)]||urls[0]
+ const custom=mode==='Embed'&&localStorage.site==='custom'
+ chatURL=mode==='Dot'?'https://chatgpt.com/dots':custom?localStorage.customSite||'':web?urls[Number(localStorage.site)]||urls[0]:''
  let html='<nav>'+modes.map(m=>btn(m,'mode:'+m,m===mode?'primary':'')).join('')+'</nav>'
- if(web)html+=mode==='Dot'?'<p>Choose your Dot, then paste your prompt.</p>':'<nav>'+urls.map((url,i)=>btn(new URL(url).host,'site:'+i,url===chatURL?'primary':'')).join('')+'</nav>'
- if(local)html+='<p>Start the local server and enter your installed model ID.</p>'+btn('Ollama · 11434','engine:ollama',lm?'':'primary')+btn('LM Studio · 1234','engine:lm',lm?'primary':'')
+ if(web)html+=mode==='Dot'?'<p>Choose your Dot, then paste your prompt.</p>':'<nav>'+urls.map((url,i)=>btn(new URL(url).host,'site:'+i,url===chatURL&&!custom?'primary':'')).join('')+btn('Custom site','site:custom',custom?'primary':'')+'</nav>'
+ if(custom)html+=field('Website · Use a public HTTPS address without sign-in tokens','customSite',chatURL)
+ if(!web)html+='<details '+(api&&!tutorKey||local&&lm&&!localStorage.lmModel?'open':'')+'><summary>Connection settings</summary>'
+ if(local)html+='<p>Start your local server and enter the installed model ID.</p>'+btn('Ollama · 11434','engine:ollama',lm?'':'primary')+btn('LM Studio · 1234','engine:lm',lm?'primary':'')
  if(api)html+='<label>OpenAI key · cleared on close. API usage may cost money.<input type="password" id="secret" autocomplete="off"></label>'
  if(local||api)html+=field('Model','model',localStorage[api?'apiModel':lm?'lmModel':'ollamaModel']??(api?'gpt-5-mini':lm?'':'llama3.2'))
  if(mode==='Codex')html+='<p>Uses your signed-in Codex CLI in read-only mode. Run codex login first.</p>'
- popup('Tutor',html+'<label>Your question · Only include what you want to share<textarea rows="4" id="question">'+esc(prompt)+'</textarea></label><nav>'+
- (c()?btn('Add activity','context'):'')+btn('Copy prompt','copyQuestion')+
- (web?btn('Open embedded chat','chat','primary')+btn('Open externally','externalChat'):btn('Ask '+(local?'locally':api?'OpenAI':'Codex'),'ask','primary'))+'</nav><p id="reply" aria-live="polite">'+esc(answer)+'</p>')
+ if(!web)html+='</details><small>Clears on close · Last 12 exchanges included</small><div id="reply" role="log" aria-live="polite" tabindex="0"></div>'
+ popup('Tutor',html+'<textarea rows="2" aria-label="Message" placeholder="'+(web?'Draft a prompt to copy':'Message · Shift + Enter for a new line')+'" id="question"></textarea><nav>'+
+ (web?btn('Open embedded chat','chat','primary')+btn('Open externally','externalChat'):btn('Send','ask','primary'))+
+ (c()?btn('Add activity','context'):'')+btn('Copy prompt','copyQuestion')+(web?'':btn('New chat','newChat'))+'</nav>')
  if(api){$('#secret').value=tutorKey;$('#secret').oninput=e=>tutorKey=e.target.value}
- if(local||api)$('[name=model]').oninput=e=>localStorage[api?'apiModel':lm?'lmModel':'ollamaModel']=e.target.value
+ if(local||api)$('[name=model]').oninput=e=>{localStorage[api?'apiModel':lm?'lmModel':'ollamaModel']=e.target.value;chooseChat()}
+ chooseChat()
+ $('#question').oninput=e=>activeChat.draft=e.target.value
+ $('#question').onkeydown=e=>{
+ if(!web&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!e.repeat)act('ask').catch(error)}
+ }
+ if(!web&&!modal.querySelector('details').open)$('#question').focus()
 }
-modal.addEventListener('close',()=>{tutorKey='';if($('#secret'))$('#secret').value='';if($('#question'))modal.innerHTML=''})
+modal.addEventListener('close',()=>{
+ if(modal.open)return
+ tutorKey='';activeChat=null;chats.clear()
+ if($('#question'))modal.innerHTML=''
+})
 function notifyStudy(text){if(localStorage.alerts)bright('notify',text).then(ok=>{if(!ok)notice(text)}).catch(error)}
 function checkPlan(){
  const d=new Date(),day=dateKey(d)
@@ -334,18 +365,35 @@ async function act(id){
  if(key==='tutor')return tutor(localStorage.tutor)
  if(key==='mode')return tutor(n)
  if(key==='site'||key==='engine'){localStorage[key]=n;return tutor(localStorage.tutor)}
- if(key==='context')return $('#question').value+='\n'+c().title+' / '+l().title+'\n'+l().instructions+'\n'+(l().rubric||'')
+ if(key==='context'){
+ activeChat.draft=$('#question').value+='\n'+c().title+' / '+l().title+'\n'+l().instructions+'\n'+(l().rubric||'')
+ return $('#question').focus()
+ }
  if(key==='copyQuestion'){await navigator.clipboard.writeText($('#question').value);return notice('Prompt copied')}
- if(key==='chat'||key==='externalChat')return bright(key==='chat'?'chat':'link',chatURL)
+ if(key==='chat'||key==='externalChat'){
+ const field=$('[name=customSite]')
+ if(field){
+ const url=await bright('checkSite',field.value)
+ localStorage.customSite=chatURL=url
+ }
+ return bright(key==='chat'?'chat':'link',chatURL)
+ }
+ if(key==='newChat'){
+ if(activeChat.pending||activeChat.turns.length&&!confirm('Clear this conversation?'))return
+ activeChat.turns=[];activeChat.error=activeChat.draft=$('#question').value='';drawChat();return $('#question').focus()
+ }
  if(key==='ask'){
- if(asking)return
- const mode=localStorage.tutor
- asking=true;$('#reply').textContent='Thinking…'
+ const thread=activeChat,mode=localStorage.tutor,prompt=$('#question').value.trim()
+ if(thread.pending||!prompt)return
+ thread.pending=prompt;thread.error=thread.draft=$('#question').value='';drawChat();$('#question').focus()
  try{
- const response=await bright('ask',{mode,engine:localStorage.engine,model:$('[name=model]')?.value,key:mode==='API Key'?tutorKey:'',prompt:$('#question').value})
- if($('#reply'))$('#reply').textContent=mode+' · '+response
- }catch(e){if($('#reply'))$('#reply').textContent=e.message}
- finally{asking=false}return
+ const response=await bright('ask',{mode,engine:localStorage.engine,model:$('[name=model]')?.value,key:mode==='API Key'?tutorKey:'',prompt,history:thread.turns.slice(-24)})
+ if(!response?.trim())throw Error('No reply. Try again.')
+ thread.turns.push({role:'user',content:prompt},{role:'assistant',content:response})
+ }catch(e){
+ thread.error=e.message;thread.draft=prompt+(thread.draft?'\n'+thread.draft:'')
+ if(activeChat===thread)$('#question').value=thread.draft
+ }finally{thread.pending='';if(activeChat===thread)drawChat()}return
  }
 if(key==='close')return modal.close()
  if(key==='themes')return appearance()
@@ -503,6 +551,11 @@ async function smokeTest(){
  await act('mode:'+m)
  if(!$('#question'))throw Error('Tutor unavailable')
  }
+ activeChat.turns.push({role:'assistant',content:'<test>'})
+ await act('mode:Codex');if(activeChat.turns.length)throw Error('Thread leak')
+ await act('mode:Local');if($('#reply .turn div').textContent!=='<test>')throw Error('Missing thread')
+ await act('mode:Embed');await act('site:custom')
+ if(!$('[name=customSite]'))throw Error('No custom site field')
  await act('close');await act('alerts');await act('close')
  await act('import');await reviewCourse(JSON.stringify(info.demo));if(!modal.querySelector('[data-action=enroll]'))throw Error('Course review failed');modal.close()
  await act('new');await act('bulk');$('[name=lines]').value='# Test\nFirst\nSecond';await act('append');await act('down');await act('duplicate');await act('undoEdit')

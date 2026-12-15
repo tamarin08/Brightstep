@@ -15,3 +15,20 @@ test('local requests never include credentials, notes or external redirects',asy
  await assert.rejects(ask({mode:'API Key',model:'test',prompt:'hello'}))
 })
 
+
+test('follow-up messages preserve roles and bound context',async t=>{
+ const history=Array.from({length:26},(_,i)=>({role:i%2?'assistant':'user',content:String(i)}))
+ t.mock.method(global,'fetch',async(url,opt)=>{
+ const {messages}=JSON.parse(opt.body)
+ assert.equal(messages[0].role,'system')
+ assert.deepEqual(messages.slice(1,-1),history.slice(2))
+ assert.deepEqual(messages.at(-1),{role:'user',content:'why?'})
+ return {ok:true,json:async()=>({choices:[{message:{content:'answer'}}]})}
+ })
+ assert.equal(await ask({mode:'Local',model:'test',history,prompt:'why?'}),'answer')
+})
+test('embedded sites accept HTTPS without credentials',()=>{
+ const {checkSite}=require('./tutor.cjs')
+ assert.equal(checkSite('https://example.org/chat'),'https://example.org/chat')
+ for(const value of ['javascript:void(0)','file:///tmp','http://example.org','https://abc@example.org'])assert.throws(()=>checkSite(value))
+})

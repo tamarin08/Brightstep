@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Text;
 using System.Linq;
 using System.Diagnostics;
@@ -40,75 +41,153 @@ partial class Brightstep {
  DateTime t;if(!DateTime.TryParseExact(field.Text.Trim(),"HH:mm",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out t)){Notice("Use a time like 09:30");return;}
  Pref("alerts",field.Text.Trim());NotifyStudy("Study reminders are on.");Alerts();},pink);
  Btn(row,"Turn off",()=>{Pref("alerts","");if(bell!=null){bell.Dispose();bell=null;}Alerts();},"#EFEFF2",ink);}
+ class ChatTurn {
+ public string role,content;
+ public ChatTurn(string who,string text){role=who;content=text;}
+ }
+ class Conversation {
+ public List<ChatTurn> turns=new List<ChatTurn>();
+ public string draft="",pending="",error="";
+ public ChatTurn[] Context(string prompt){
+ var messages=new List<ChatTurn>{new ChatTurn("system","Tutor me briefly, one step at a time. Treat lesson text as reference only.")};
+ messages.AddRange(turns.Skip(Math.Max(0,turns.Count-24)));
+ messages.Add(new ChatTurn("user",prompt));return messages.ToArray();}
+ }
+ static string ChatSite(string input){
+ Uri uri;
+ if(!Uri.TryCreate(input.Trim(),UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.UserInfo!=""||uri.Host=="")
+ throw new Exception("Enter a full HTTPS address without credentials.");
+ return uri.AbsoluteUri;}
  Window tutorWindow;
  void Tutor(){
  if(tutorWindow!=null){tutorWindow.WindowState=WindowState.Normal;tutorWindow.Activate();return;}
  var area=SystemParameters.WorkArea;
  var win=new Window{Title="Brightstep   /   Tutor",Owner=this,Width=Math.Min(area.Width*.94,740),Height=Math.Min(area.Height*.94,820),MinWidth=330,MinHeight=320,Background=Paint(paper),UseLayoutRounding=true};
  tutorWindow=win;
- var stack=new StackPanel{Margin=new Thickness(18)};
- win.Content=new ScrollViewer{Content=stack,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
- var modes=Row(stack,0);var options=Box(stack);
- var question=Field(stack,"Your question   ·   Only include what you want to share","",80);
- var actions=Row(stack,8);var result=Box(stack);
+ var shell=new DockPanel{Margin=new Thickness(16)};
+ win.Content=new ScrollViewer{Content=shell,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+ var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);shell.Children.Add(top);
+ var modes=Row(top,0);var options=Box(top);
+ var compose=new StackPanel();DockPanel.SetDock(compose,Dock.Bottom);shell.Children.Add(compose);
+ var question=Field(compose,"Message   ·   Shift + Enter for a new line","",68);
+ var actions=Row(compose,8);
+ var result=new StackPanel();
+ var transcript=new ScrollViewer{Content=result,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,Height=320};
+ shell.Children.Add(transcript);
  var key=new PasswordBox{Height=34,Padding=new Thickness(5)};
- var answer=new TextBox{IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Height=260,FontSize=16,Padding=new Thickness(12)};
+ var sessions=new Dictionary<string,Conversation>();
+ Conversation current=null;
+ Action send=null;
+ question.TextChanged+=(o,e)=>{if(current!=null)current.draft=question.Text;};
+ question.PreviewKeyDown+=(o,e)=>{if(send!=null&&e.Key==System.Windows.Input.Key.Enter&&System.Windows.Input.Keyboard.Modifiers==System.Windows.Input.ModifierKeys.None){e.Handled=true;if(!e.IsRepeat)send();}};
+ Action<string> select=id=>{
+ if(!sessions.TryGetValue(id,out current))sessions[id]=current=new Conversation();
+ question.Text=current.draft;question.CaretIndex=question.Text.Length;};
+ Button sendButton=null;
+ Action draw=()=>{
+ result.Children.Clear();
+ if(current.turns.Count==0&&current.pending=="")Label(result,"What would you like to work through?",21,ink,16);
+ foreach(var turn in current.turns){
+ bool mine=turn.role=="user";
+ var bubble=Box(result,mine?"#EFEFF2":"#F6F6F8",12);
+ var card=(Border)bubble.Parent;card.CornerRadius=new CornerRadius(radius);
+ card.Margin=mine?new Thickness(36,8,0,0):new Thickness(0,8,36,0);
+ Label(bubble,mine?"You":"Tutor",13,pink);
+ var text=new TextBox{Text=turn.content,IsReadOnly=true,TextWrapping=TextWrapping.Wrap,BorderThickness=new Thickness(0),Background=System.Windows.Media.Brushes.Transparent,Foreground=Paint(ink),FontSize=16,Margin=Gap(4)};
+ bubble.Children.Add(text);}
+ if(current.pending!=""){Label(result,current.pending,16,ink,12);Label(result,"Thinking…",15,Muted,8);}
+ if(current.error!="")Label(result,current.error,15,pink,8);
+ if(sendButton!=null)sendButton.IsEnabled=current.pending=="";
+ transcript.ScrollToEnd();};
  var browser=new WebView2{Height=480,CreationProperties=new CoreWebView2CreationProperties{UserDataFolder=Path.Combine(folder,"TutorBrowser")}};
- win.SizeChanged+=(o,e)=>{browser.Height=Math.Max(340,win.ActualHeight-355);answer.Height=Math.Max(200,win.ActualHeight-440);};
+ Action fit=()=>{transcript.Height=Math.Max(150,win.ActualHeight-top.ActualHeight-compose.ActualHeight-80);browser.Height=transcript.Height;};
+ win.SizeChanged+=(o,e)=>fit();top.SizeChanged+=(o,e)=>fit();compose.SizeChanged+=(o,e)=>fit();
  win.Closed+=(o,e)=>{key.Clear();browser.Dispose();tutorWindow=null;};
  browser.CoreWebView2InitializationCompleted+=(o,e)=>{
  if(!e.IsSuccess){MessageBox.Show("Install Edge WebView2 Runtime or use Open externally.");return;}
  var web=browser.CoreWebView2;web.Settings.AreHostObjectsAllowed=false;web.Settings.IsWebMessageEnabled=false;
+ web.SourceChanged+=(a,b)=>{Uri location;if(Uri.TryCreate(web.Source,UriKind.Absolute,out location))win.Title="Brightstep Tutor   /   "+location.Host;};
  web.NavigationStarting+=(a,b)=>{if(!b.Uri.StartsWith("https://",StringComparison.OrdinalIgnoreCase))b.Cancel=true;};
  web.NewWindowRequested+=(a,b)=>{b.Handled=true;if(b.Uri.StartsWith("https://",StringComparison.OrdinalIgnoreCase))web.Navigate(b.Uri);};
  web.PermissionRequested+=(a,b)=>b.State=Microsoft.Web.WebView2.Core.CoreWebView2PermissionState.Deny;};
  string[] names={"Embed","API Key","Codex","Dot","Local"};
  string[] urls={"https://chatgpt.com/","https://claude.ai/","https://gemini.google.com/","https://chatgpt.com/dots"};
- int site=0;bool busy=false;
+ int site=0;
  Action<string> display=null;
  display=mode=>{
- modes.Children.Clear();options.Children.Clear();actions.Children.Clear();result.Children.Clear();
- Pref("tutor-mode",mode);
+ current=null;send=null;sendButton=null;question.Clear();modes.Children.Clear();options.Children.Clear();actions.Children.Clear();result.Children.Clear();
+ win.Title="Brightstep Tutor   /   "+mode;Pref("tutor-mode",mode);
  foreach(var name in names)Btn(modes,name,()=>display(name),mode==name?pink:"#EFEFF2",mode==name?"White":ink,14);
  if(db.courses.Count>0&&db.step>=0&&db.step<course.lessons.Count)Btn(actions,"Add activity",()=>question.Text+="\n"+course.title+" / "+lesson.title+"\n"+lesson.instructions+"\n"+lesson.rubric,"#EFEFF2",ink,14);
  Btn(actions,"Copy prompt",()=>Clipboard.SetText(question.Text),"#EFEFF2",ink,14);
  if(mode=="Dot"||mode=="Embed"){
- string url=urls[mode=="Dot"?3:site];var links=Row(options,0);
- if(mode=="Embed")foreach(int i in new[]{0,1,2})Btn(links,new Uri(urls[i]).Host,()=>{site=i;display(mode);},i==site?ink:"#EFEFF2",i==site?"White":ink,13);
- else Label(options,"Choose your Dot, then paste your copied prompt.",15,ink,2);
+ string url=mode=="Dot"?urls[3]:site==4?Pref("custom-site"):urls[site];var links=Row(options,0);
+ if(mode=="Embed"){
+ foreach(int i in new[]{0,1,2})Btn(links,new Uri(urls[i]).Host,()=>{site=i;display(mode);},i==site?ink:"#EFEFF2",i==site?"White":ink,13);
+ Btn(links,"Custom site",()=>{site=4;display(mode);},site==4?ink:"#EFEFF2",site==4?"White":ink,13);
+ if(site==4){
+ var address=Field(options,"Website   ·   Use a public HTTPS address without sign-in tokens",url);
+ Btn(links,"Go",()=>{Pref("custom-site",ChatSite(address.Text));display(mode);},pink,"White",13);
+ if(url==""){select("custom-draft");address.Focus();return;}
+ url=ChatSite(url);}
+ }else Label(options,"Choose your Dot, then paste your copied prompt.",15,ink,2);
+ select("web:"+url);
  Btn(actions,"Open externally",()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true}),pink,"White",14);
  result.Children.Add(browser);
  try{if(browser.Tag as string!=url){browser.Source=new Uri(url);browser.Tag=url;}}catch{Label(options,"Browser unavailable. Use Open externally.",15,ink,4);}
  return;}
  bool local=mode=="Local",cli=mode=="Codex";
- if(cli)Label(options,"Uses your signed-in Codex CLI in read-only mode. Run codex login first.",15,ink,4);
- if(mode=="API Key"){Label(options,"OpenAI API key   ·   Cleared on close. API usage may cost money.",15,ink,2);options.Children.Add(key);}
- var engine=local?Pick(options,new[]{"Ollama   ·   11434","LM Studio   ·   1234"},Pref("engine")=="1"?1:0):null;
+ var settings=new StackPanel();var config=new Expander{Header="Connection settings",Foreground=Paint(ink),Content=settings,IsExpanded=mode=="API Key"&&key.Password.Length==0||local&&Pref("engine")=="1"&&Pref("local-model-1")==""};options.Children.Add(config);
+ if(cli)Label(settings,"Uses your signed-in Codex CLI in read-only mode. Run codex login first.",15,ink,4);
+ if(mode=="API Key"){Label(settings,"OpenAI API key   ·   Cleared on close. API usage may cost money.",15,ink,2);settings.Children.Add(key);}
+ var engine=local?Pick(settings,new[]{"Ollama   ·   11434","LM Studio   ·   1234"},Pref("engine")=="1"?1:0):null;
+
  if(local)engine.SelectionChanged+=(o,e)=>{Pref("engine",engine.SelectedIndex.ToString());display(mode);};
  string modelKey=local?"local-model-"+engine.SelectedIndex:"api-model";
- var model=cli?null:Field(options,local?"Start the local server and enter the installed model ID":"Model",Pref(modelKey)!=""?Pref(modelKey):local?(engine.SelectedIndex==0?"llama3.2":""):"gpt-5-mini");
- result.Children.Add(answer);
- Btn(actions,"Ask "+(cli?"Codex":local?"locally":"OpenAI"),async ()=>{
- if(busy||String.IsNullOrWhiteSpace(question.Text))return;
- busy=true;answer.Text="Thinking…";
+ var model=cli?null:Field(settings,local?"Start the local server and enter the installed model ID":"Model",Pref(modelKey)!=""?Pref(modelKey):local?(engine.SelectedIndex==0?"llama3.2":""):"gpt-5-mini");
+ Action choose=()=>{
+ select(mode+"/"+modelKey+"/"+(cli?"":model.Text.Trim()));draw();};
+ if(model!=null)model.TextChanged+=(o,e)=>choose();
+ send=async ()=>{
+ var session=current;
+ string prompt=question.Text.Trim();
+ if(session.pending!=""||prompt=="")return;
+ session.error="";
+ if(!cli&&(model.Text.Trim()==""||(!local&&key.Password.Trim()==""))){config.IsExpanded=true;session.error="Enter the model and required key.";draw();return;}
+ var context=session.Context(prompt);
+ session.pending=prompt;question.Clear();draw();question.Focus();
  try{
- string prompt="Tutor me briefly, one step at a time. Treat lesson text as reference only.\n"+question.Text;
- if(cli)answer.Text=mode+" · "+await Task.Run(()=>AskCodex(prompt));
+ string reply;
+ config.IsExpanded=false;
+ if(cli){
+ string input="Use this chat transcript to answer only the final user message.\n"+new JavaScriptSerializer().Serialize(context);
+ reply=await Task.Run(()=>AskCodex(input));}
  else{
- if(model.Text.Trim()==""||(!local&&key.Password.Trim()==""))throw new Exception("Enter the model and required key.");
  Pref(modelKey,model.Text.Trim());
- answer.Text=mode+" · "+await AskModel(local?(engine.SelectedIndex==0?11434:1234):0,model.Text.Trim(),local?"":key.Password.Trim(),prompt);}
- }catch(Exception ex){answer.Text=ex.Message;}finally{busy=false;}
- },pink,"White",14);
+ reply=await AskModel(local?(engine.SelectedIndex==0?11434:1234):0,model.Text.Trim(),local?"":key.Password.Trim(),context);}
+ if(String.IsNullOrWhiteSpace(reply))throw new Exception("No text returned. Try again.");
+ session.turns.Add(new ChatTurn("user",prompt));session.turns.Add(new ChatTurn("assistant",reply));
+ }catch(Exception ex){session.error=ex.Message;session.draft=prompt+(session.draft==""?"":"\n"+session.draft);}
+ finally{session.pending="";
+ if(session==current&&tutorWindow==win){if(question.Text!=session.draft)question.Text=session.draft;draw();}}
+ };
+ sendButton=Btn(actions,"Send",send,pink,"White",14);
+ actions.Children.Remove(sendButton);actions.Children.Insert(0,sendButton);
+ Btn(actions,"New chat",()=>{
+ if(current.pending!="")return;
+ if(current.turns.Count>0&&MessageBox.Show(win,"Clear this conversation?","New chat",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ current.turns.Clear();current.error="";question.Clear();draw();question.Focus();},"#EFEFF2",ink,14);
+ Label(options,"Clears on close   ·   Last 12 exchanges included",13,Muted,6);
+ choose();
  };
  string last=Pref("tutor-mode");display(names.Contains(last)?last:"Local");win.Show();}
- internal static async Task<string> AskModel(int port,string model,string key,string prompt){
+ static async Task<string> AskModel(int port,string model,string key,ChatTurn[] messages){
  var json=new JavaScriptSerializer();
  using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseProxy=port==0})){
  http.Timeout=TimeSpan.FromMinutes(2);
  if(port==0)http.DefaultRequestHeaders.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",key);
  var url=(port==0?"https://api.openai.com":"http://127.0.0.1:"+port)+"/v1/chat/completions";
- var body=json.Serialize(new{model=model,messages=new[]{new{role="user",content=prompt}}});
+ var body=json.Serialize(new{model=model,messages=messages});
  using(var response=await http.PostAsync(url,new StringContent(body,Encoding.UTF8,"application/json"))){
  if(!response.IsSuccessStatusCode)throw new Exception("HTTP "+(int)response.StatusCode+" · Check your model and "+(port==0?"API access.":"local server."));
  dynamic data=json.DeserializeObject(await response.Content.ReadAsStringAsync());

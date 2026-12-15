@@ -12,16 +12,23 @@ function Render-Runner([int]$size, [bool]$mac) {
     $draw = $visual.RenderOpen()
     $draw.PushTransform([ScaleTransform]::new($px/512,$px/512))
     if ($mac) { $draw.PushTransform([ScaleTransform]::new(.81,.81,256,256)) }
-    $tile = [LinearGradientBrush]::new([ColorConverter]::ConvertFromString('#383456'),[ColorConverter]::ConvertFromString('#121126'),75)
-    $draw.DrawRoundedRectangle($tile,$null,[Rect]::new(4,4,504,504),116,116)
-    $gold = [LinearGradientBrush]::new([ColorConverter]::ConvertFromString('#ffdf54'),[ColorConverter]::ConvertFromString('#ff9500'),80)
-    $draw.PushTransform([TranslateTransform]::new(57,40))
+    $shape = [RectangleGeometry]::new([Rect]::new(4,4,504,504),105,105)
+    $draw.DrawGeometry([Brushes]::White,[Pen]::new([Brushes]::LightGray,5),$shape)
+    $draw.PushClip($shape)
+    $colors = '#D40074','#F26522','#8CBF26','#00AEEF','#7B2E9E'
+    for ($i=0;$i -lt 5;$i++) {
+        $brush = [SolidColorBrush]::new([ColorConverter]::ConvertFromString($colors[$i]))
+        $draw.DrawRectangle($brush,$null,[Rect]::new((4+101*$i),4,102,48))
+    }
+    $draw.Pop()
+    $magenta = [SolidColorBrush]::new([ColorConverter]::ConvertFromString('#D40074'))
+    $draw.PushTransform([TranslateTransform]::new(57,60))
     if ($size -le 32) {
-        $draw.PushTransform([ScaleTransform]::new(1.06,1.06,199,216))
-        $stroke = [Pen]::new($gold,8)
+        $draw.PushTransform([ScaleTransform]::new(1.02,1.02,199,216))
+        $stroke = [Pen]::new($magenta,8)
         $stroke.LineJoin = [PenLineJoin]::Round
     } else { $stroke = $null }
-    $draw.DrawGeometry($gold,$stroke,$runner)
+    $draw.DrawGeometry($magenta,$stroke,$runner)
     $draw.Close()
     $bmp = [RenderTargetBitmap]::new($px,$px,96,96,[PixelFormats]::Pbgra32)
     $bmp.Render($visual)
