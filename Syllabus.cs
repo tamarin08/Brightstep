@@ -12,7 +12,7 @@ partial class Brightstep {
  return c.lessons.Count+(c.lessons.Count==1?" activity":" activities")+"  ·  "+(m<60?m+" min":m/60+" hr "+m%60+" min");}
  static string Module(Lesson l){return String.IsNullOrWhiteSpace(l.unit)?"Activities":l.unit;}
  static string Encode(string text){return System.Net.WebUtility.HtmlEncode(text??"");}
- static string Html(Course c){
+ static string Html(Course c,bool files=false){
  Check(c);
  string css;
  using(var r=new StreamReader(typeof(Brightstep).Assembly.GetManifestResourceStream("syllabus.css")))css=r.ReadToEnd();
@@ -24,10 +24,12 @@ partial class Brightstep {
  h.Append("<article><small>"+(++i)+" · "+Encode(l.type)+" · "+l.minutes+" min</small><h3>"+Encode(l.title)+"</h3><p>"+Encode(l.instructions)+"</p>");
  if(!String.IsNullOrWhiteSpace(l.rubric))h.Append("<aside><b>Self-check</b>  "+Encode(l.rubric)+"</aside>");
  if(Link(l.url)){var u=new Uri(l.url);h.Append("<a rel=\"noreferrer\" href=\""+Encode(u.AbsoluteUri)+"\">Open "+Encode(u.Host)+" ↗</a>");}
+ foreach(var r in l.links)h.Append("<br><a rel=\"noreferrer\" href=\""+Encode(r.url)+"\">"+Encode(r.name)+" ↗</a>");
+ if(files)foreach(var a in l.attachments)h.Append("<br><a download=\""+Encode(a.name)+"\" href=\"data:application/pdf;base64,"+Convert.ToBase64String(ReadPdf(a))+"\">"+Encode(a.name)+" (PDF)</a>");
  h.Append("</article>");}
  return h.Append("</html>").ToString();}
  static string Shared(Course c){
- return json.Serialize(new {c.title,c.overview,lessons=c.lessons.Select(l=>new {l.unit,l.title,l.type,l.instructions,l.minutes,l.rubric,l.url}).ToArray()});}
+ return Package(c,false);}
  void Export(){
  Start("Share & export");
  Btn(Row(page),"← Today",Home,"#EFEFF2",ink);
@@ -45,9 +47,12 @@ partial class Brightstep {
  bool personal=mode=="personal";string ext=personal?"json":mode;
  var d=new SaveFileDialog{Filter=ext+" files|*."+ext,DefaultExt="."+ext,FileName=(personal?"private-course":mode=="html"?"syllabus":"course")+"."+ext};
  if(d.ShowDialog()!=true)return;
- string data;
- if(personal){var copy=json.Deserialize<System.Collections.Generic.Dictionary<string,object>>(json.Serialize(course));copy.Remove("resume");data=json.Serialize(copy);}
- else data=mode=="html"?Html(course):Shared(course);
+ bool files=false;
+ var names=course.lessons.SelectMany(x=>x.attachments).Select(a=>a.name).Distinct().ToArray();
+ if(names.Length>0){
+ var answer=MessageBox.Show("Include these PDF files? Only share files you have permission to distribute.\n"+String.Join("\n",names),"Include PDFs",MessageBoxButton.YesNoCancel,MessageBoxImage.Question,MessageBoxResult.No);
+ if(answer==MessageBoxResult.Cancel)return;files=answer==MessageBoxResult.Yes;}
+ var data=mode=="html"?Html(course,files):Package(course,files,personal);
  File.WriteAllText(d.FileName,data);Notice("Saved "+Path.GetFileName(d.FileName));}
  void Syllabus(){Outline(course,false);}
  void Outline(Course c,bool incoming){
@@ -60,6 +65,7 @@ partial class Brightstep {
  else{
  Btn(row,"← Today",Home,"#EFEFF2",ink);
  Btn(row,"Edit course",()=>Edit(c),"#EFEFF2",ink);
+ Btn(row,"Update from file",ReviewUpdate,"#EFEFF2",ink);
  Btn(row,"Save HTML",()=>WriteCourse("html"),pink);
  Btn(row,"Share & export",Export,"#EFEFF2",ink);}
  Label(page,c.title,30,ink,16);
@@ -75,6 +81,7 @@ partial class Brightstep {
  if(!String.IsNullOrWhiteSpace(l.instructions))Label(block,l.instructions,16,ink,8);
  if(!String.IsNullOrWhiteSpace(l.rubric))Label(block,"Self-check   ·   "+l.rubric,15,Muted,8);
  if(Link(l.url))Label(block,l.url,14,Muted,6);
+ if(incoming){foreach(var r in l.links)Label(block,r.name+" · "+r.url,14,Muted,4);foreach(var f in l.attachments)Label(block,f.name+"  (PDF)",14,Muted,4);}else MaterialButtons(block,l);
  if(!incoming)Btn(Row(block,9),l.done?"Review":"Open activity",()=>{db.step=idx;Save();FocusView();},pink, "White",14);}}
  void Import(){
  Start("Import course");
@@ -93,5 +100,5 @@ partial class Brightstep {
  void ReviewCourse(string text){
  var raw=text.Trim().TrimStart('\uFEFF');
   if(raw.StartsWith("```")&&raw.EndsWith("```"))raw=raw.Substring(raw.IndexOf('\n')+1).TrimEnd('`').Trim();
- var c=json.Deserialize<Course>(raw);Check(c);Outline(c,true);}
+ var c=ReadCourse(raw);Outline(c,true);}
 }

@@ -47,16 +47,24 @@ function theme(i){
  localStorage.theme=themes[i]||'metro'
  look(i)
 }
-function save(){
+function save(force=false){
  if(c())c().resume=db.step
  const state=structuredClone(db)
- pending=pending.then(async()=>{if(issue)throw issue;rev=await bright('save',{db:state,rev})}).catch(e=>{
+ pending=pending.then(async()=>{if(issue)throw issue;rev=await bright('save',{db:state,rev,force})}).catch(e=>{
  issue=e;$('#warning').textContent='Save failed. Copy unsaved work before reopening. '+e.message;throw e})
  return pending
 }
+function focusState(on){
+ main.classList.toggle('focused',on)
+ const b=main.querySelector('[data-action=fullscreen]')
+ if(b)b.textContent=on?'Exit fullscreen · Esc':'Focused fullscreen'
+}
+window.addEventListener('focus-enter',()=>{if(view==='focus')focusState(true)})
+window.addEventListener('focus-leave',()=>focusState(false))
 function page(id,title,content){
+ if(id!=='focus'&&main.classList.contains('focused')){focusState(false);bright('fullscreen',false)}
  view=id
- main.innerHTML=`<header><strong>Bright<em>step</em></strong>${localStorage.theme==="album"&&!albumURL?btn("Photos","photos"):["album","aero"].includes(localStorage.theme)?btn("‹","prev")+btn("Photos","photos")+btn("›","next"):""}<nav>${btn("Study","tasks")}${btn('AI guide','guide')}${btn('Theme  ▾','themes')}</nav></header><div id="warning" role="alert"></div><section><h1>${esc(title)}</h1>${content}</section>`
+ main.innerHTML=`<header><strong>Bright<em>step</em></strong>${localStorage.theme==="album"&&!albumURL?btn("Photos","photos"):["album","aero"].includes(localStorage.theme)?btn("‹","prev")+btn("Photos","photos")+btn("›","next"):""}<nav>${btn("Tutor","tutor")+btn("Study","tasks")}${btn('AI guide','guide')}${btn('Theme  ▾','themes')}</nav></header><div id="warning" role="alert"></div><section><h1>${esc(title)}</h1>${content}</section>`
  window.scrollTo(0,0);updateClock()
 }
 function popup(title,html){
@@ -76,28 +84,28 @@ function outline(x,incoming=false){
  let unit
  const minutes=x.lessons.reduce((s,y)=>s+y.minutes,0)
  const controls=incoming?btn('Add course','enroll','primary')+btn('Edit first','revise')+btn('Cancel','close'):
- btn('← Today','home')+btn('Edit course','edit')+btn('Save HTML','html','primary')+btn('Share & export','export')
+ btn('← Today','home')+btn('Edit course','edit')+btn('Update from file','update')+btn('Save HTML','html','primary')+btn('Share & export','export')
  const body='<nav>'+controls+'</nav><article><h2>'+esc(x.title)+'</h2><small>'+x.lessons.length+' activities · '+minutes+' min · '+count(x)+' complete</small><p>'+esc(x.overview)+'</p></article>'+
  x.lessons.map((y,j)=>{
  const u=y.unit.trim()||'Activities',heading=unit===u?'':'<h2>'+esc(u)+'</h2>'
  unit=u
  return heading+'<article><small>'+(y.done?'✓ ':'')+(j+1)+' · '+esc(y.type)+' · '+y.minutes+' min</small><h3>'+esc(y.title)+'</h3><p>'+esc(y.instructions)+'</p>'+
  (y.rubric?'<p>Self-check · '+esc(y.rubric)+'</p>':'')+(y.url?'<small>'+esc(y.url)+'</small>':'')+
- (incoming?'':btn(y.done?'Review':'Open activity','open:'+j))+'</article>'
+ resources(y,j,incoming)+(incoming?'':btn(y.done?'Review':'Open activity','open:'+j))+'</article>'
  }).join('')
  if(incoming){draft=x;popup('Review course',body);modal.scrollTop=0}
  else page('syllabus','Syllabus',body)
 }
 function syllabus(){outline(c())}
 function reviewCourse(raw){
- return bright('check',JSON.parse(raw.trim().replace(/^`{3}(json)?\s*|\s*`{3}$/gi,''))).then(x=>outline(x,true))
+ return bright('unpack',JSON.parse(raw.trim().replace(/^`{3}(json)?\s*|\s*`{3}$/gi,''))).then(x=>outline(x,true))
 }
 
 function home(){
  if(!c())return library()
  const x=c(),a=l(),graded=x.lessons.filter(z=>z.score!=null)
  let unit=null
- page('home','Today',`<nav>${btn('← Courses','library')}${btn('Syllabus','syllabus')}${btn('Edit course','edit')}${btn('Share & export','export')}</nav>
+ page('home','Today',`<nav>${btn('← Courses','library')}${btn('Syllabus','syllabus')}${btn('Week','week')}${btn('Edit course','edit')}${btn('Share & export','export')}</nav>
  <article><small>${esc(x.title)} &nbsp; / &nbsp; ${count(x)} of ${x.lessons.length} complete</small>
  <h2>${esc(a.title)}</h2><p>${esc(a.type)} · ${a.minutes} min</p>
  <nav>${btn(a.done?'Review →':'Start →','focus','primary')}${btn(a.done?'Reopen':'Mark done ✓','toggle:'+db.step)}${btn('Reminder','reminder')}</nav>${progress(x)}</article>
@@ -112,12 +120,12 @@ let removed=null,ends=0,tick
 function updateClock(){
  const left=Math.max(0,Math.ceil((ends-Date.now())/1000))
  for(const el of document.querySelectorAll('[data-action=timer]'))el.textContent=left?Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · Stop':'10 min timer'
- if(ends&&!left){clearInterval(tick);ends=0;notice('Ten minutes complete. Take a break.')}
+ if(ends&&!left){clearInterval(tick);ends=0;notifyStudy('Ten minutes complete. Take a break.');notice('Ten minutes complete. Take a break.')}
 }
 function tasks(){
- popup('Across courses',field('Search activities, notes or work','query','')+
+ popup('Across courses',btn('Notifications','alerts')+field('Search activities, notes or work','query','')+
  '<nav><select aria-label="Time available" id="budget"><option value="1440">Any time</option><option value="5">5 min</option><option value="10">10 min</option><option value="20">20 min</option><option value="45">45 min</option></select><label><input id="single" checked> One per course</label><label><input type="checkbox" id="all" type="checkbox"> Include done</label>'+
- btn('Pick one','one','primary')+'</nav><div id="matches"></div><nav>'+btn('Back up library','backup')+btn('Restore backup','restore')+
+ btn('Pick one','one','primary')+'</nav><div id="matches"></div><nav>'+btn('Back up library','backup')+btn('Restore backup','restore')+btn('Versions','versions')+btn('My week','week')+
  (removed?btn('Undo course removal','undoCourse'):'')+'</nav>')
  const refresh=()=>{
  const text=$('[name=query]').value.toLowerCase(),limit=Number($('#budget').value)
@@ -147,11 +155,12 @@ function notebook(){
 
 function focusView(){
  const a=l()
- page('focus',a.title,`<nav>${btn('← Today','home')+btn("Skip for now","skip")+btn("Scratchpad & steps","tools")+btn("10 min timer","timer")}<small>${esc(c().title)} · ${a.minutes} min</small></nav>
- <article><p>${esc(a.instructions)}</p>${a.url?btn('Open '+new URL(a.url).hostname+' ↗','link','primary'):''}<p>${esc(a.rubric)}</p></article>
+ page('focus',a.title,`<nav>${btn('Focused fullscreen','fullscreen','primary')+btn('Tutor','tutor','focusTutor')+btn('← Today','home')+btn("Skip for now","skip")+btn("Scratchpad & steps","tools")+btn("10 min timer","timer")}<small>${esc(c().title)} · ${a.minutes} min</small></nav>
+ <article><p>${esc(a.instructions)}</p>${a.url?btn('Open '+new URL(a.url).hostname+' ↗','link','primary'):''}${resources(a,db.step)}<p>${esc(a.rubric)}</p>${a.planned&&!a.done?"<small>Planned for "+esc(a.planned)+"</small>":""}</article>
  ${field('Your work','work',a.work,true)}${field('Notes & where to pick up','notes',a.notes,true)}
  <small id="saved">Autosave on</small><p>${a.score==null?'':a.score+'%  '}${esc(a.feedback)}</p>
  <nav>${btn(a.done?'Reopen':'Done ✓','toggle:'+db.step,'primary')}${btn('Grade / feedback','grade:'+db.step)}${btn('Reminder','reminder')}</nav>`)
+ focusState(main.classList.contains('focused'))
  for(const el of main.querySelectorAll('textarea'))el.oninput=()=>{
  a[el.name]=el.value
  $('#saved').textContent='Saving…'
@@ -191,7 +200,7 @@ function draw(reveal=false){
  const lines='<h3>Build from a list</h3><p>One activity per line. Start modules with # and a space. Add a link after | if you like.</p><p># Week one<br>Read the introduction | https://example.org<br>Sketch your first idea</p>'+field('Activities to append','lines',outlineText,true)+btn('Add to outline','append','primary')+btn('Clear & return','clearLines')
  const detail='<h3>Activity '+(index+1)+' of '+draft.lessons.length+'</h3><nav>'+(index?btn('↑ Move','up'):'')+(index+1<draft.lessons.length?btn('↓ Move','down'):'')+btn('Duplicate','duplicate')+(draft.lessons.length>1?btn('Remove','drop'):'')+'</nav>'+
  field('Activity title','title',a.title)+'<div class="pair"><label>Type<select name="type">'+info.types.map(t=>'<option '+(t===(a.type||'lesson')?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+
- field('Minutes','minutes',a.minutes??10)+'</div>'+field('Module (optional)','unit',a.unit)+field('Instructions','instructions',a.instructions,true)+field('Resource link','url',a.url)+field('What does success look like?','rubric',a.rubric,true)
+ field('Minutes','minutes',a.minutes??10)+'</div>'+field('Module (optional)','unit',a.unit)+field('Instructions','instructions',a.instructions,true)+field('Resource link','url',a.url)+linksEditor(a)+field('What does success look like?','rubric',a.rubric,true)
  popup('Course studio','<nav>'+btn('Save course','commit','primary')+btn('Discard changes','discard')+'</nav><small id="studioStats"></small><form id="studio"><div>'+field('Course title','course',draft.title)+field('Goals & materials (optional)','overview',draft.overview,true)+'<nav>'+controls+'</nav><div id="outline">'+draft.lessons.map((x,j)=>btn((j+1)+'   '+(x.title||'Untitled activity'),'position:'+j,index===j?'primary':'')).join('')+'</div></div><div id="detail">'+(bulk?lines:detail)+'</div></form>')
  stats()
  $('#studio').onsubmit=e=>e.preventDefault()
@@ -209,6 +218,8 @@ function capture(){
  draft.overview=values.overview;draft.title=values.course
  if(bulk){outlineText=values.lines;return}
  delete values.overview;delete values.course;values.minutes=Number(values.minutes);values.url=values.url.trim()
+ for(const [i,r] of (draft.lessons[index].links||[]).entries()){
+ r.name=values['rn'+i].trim();r.url=values['ru'+i].trim();delete values['rn'+i];delete values['ru'+i]}
  Object.assign(draft.lessons[index],values)
 }
 function mutate(key,i){
@@ -231,12 +242,12 @@ function mutate(key,i){
   }
   if(!added.length)throw Error('Add at least one activity title.')
   remember()
-  if(ls.length===1&&!a.title&&!a.unit&&!a.instructions&&!a.url&&!a.rubric&&!a.work&&!a.notes&&!a.done&&a.score==null&&!a.feedback&&!a.steps?.length&&a.type==='lesson'&&a.minutes===10)ls.pop()
+  if(ls.length===1&&!a.title&&!a.unit&&!a.instructions&&!a.url&&!a.rubric&&!a.links?.length&&!a.attachments?.length&&!a.work&&!a.notes&&!a.done&&a.score==null&&!a.feedback&&!a.steps?.length&&a.type==='lesson'&&a.minutes===10)ls.pop()
   index=ls.length;ls.push(...added);outlineText=''
  }else{
   remember()
   if(key==='add')ls.splice(++index,0,{...fresh().lessons[0],unit:a.unit})
-  if(key==='duplicate'){const {unit,type,instructions,rubric,url,minutes}=a;ls.splice(++index,0,{title:a.title+' (copy)',unit,type,instructions,rubric,url,minutes})}
+  if(key==='duplicate'){const {unit,type,instructions,rubric,url,minutes}=a;ls.splice(++index,0,{title:a.title+' (copy)',unit,type,instructions,rubric,url,minutes,links:structuredClone(a.links||[]),attachments:structuredClone(a.attachments||[])})}
   if(key==='up'||key==='down'){ls.splice(index,1);index+=key==='up'?-1:1;ls.splice(index,0,a)}
   if(key==='drop'){ls.splice(index,1);index=Math.min(index,ls.length-1)}
  }
@@ -245,9 +256,98 @@ function mutate(key,i){
 
 
 const fresh=()=>({title:'',lessons:[{title:'',type:'lesson',minutes:10}]})
+let anchor,versions=[],proposal
+function dateKey(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function weekOnDate(date){anchor=new Date(date+"T12:00:00");return week(0,true)}
+function week(offset=0,reuse=false){
+ if(!offset&&!reuse)anchor=new Date()
+ anchor.setHours(12,0,0,0);anchor.setDate(anchor.getDate()-(anchor.getDay()+6)%7+offset*7)
+ const all=db.courses.flatMap((x,j)=>x.lessons.map((a,k)=>({a,j,k,title:x.title+' / '+a.title})))
+ const candidates=all.filter(t=>!t.a.done)
+ const days=Array.from({length:7},(_,i)=>{const d=new Date(anchor);d.setDate(d.getDate()+i);return d})
+ const schedule=days.map(day=>{
+ const rows=all.filter(t=>t.a.planned===dateKey(day))
+ return '<h3>'+day.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})+' · '+rows.reduce((s,t)=>s+t.a.minutes,0)+' min</h3>'+
+ rows.map(t=>'<nav>'+btn((t.a.done?'✓ ':'')+t.title,'choose:'+t.j+':'+t.k)+btn('Move or clear','schedule:'+t.j+':'+t.k)+'</nav>').join('')
+ }).join('')
+ popup('My week','<nav>'+btn('‹ Previous','week:-1')+btn('This week','week:0','primary')+btn('Next ›','week:1')+'</nav><p>Pick an unfinished activity and a day. No deadlines or overdue alerts.</p>'+
+ (candidates.length?'<select aria-label="Activity" id="planItem">'+candidates.map(t=>'<option value="'+t.j+':'+t.k+'">'+esc(t.title)+'</option>').join('')+'</select><nav>'+days.map(d=>btn(d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'}),'assign:'+dateKey(d))).join('')+'</nav>':'')+schedule)
+ modal.scrollTop=0
+}
+function linksEditor(a){
+ return '<nav>'+btn('+ Named link','addLink')+btn('+ Attach PDFs','addPdf')+'</nav>'+
+ (a.links||[]).map((r,i)=>'<div class="resource">'+field('Link name','rn'+i,r.name)+field('Link URL','ru'+i,r.url)+btn('Remove','removeLink:'+i)+'</div>').join('')+
+ (a.attachments||[]).map((f,i)=>'<nav>'+esc(f.name)+btn('Remove','removePdf:'+i)+'</nav>').join('')
+}
+function resources(a,i,incoming=false){
+ return (a.links||[]).map((r,k)=>incoming?'<p>'+esc(r.name)+' · '+esc(r.url)+'</p>':btn(r.name+' ↗','resource:'+i+':'+k)).join('')+
+ (a.attachments||[]).map((f,k)=>incoming?'<p>PDF · '+esc(f.name)+'</p>':btn('PDF · '+f.name,'pdf:'+i+':'+k)).join('')
+}
+async function updateFile(f){
+ const raw=JSON.parse((await f.text()).replace(/^\uFEFF/,''))
+ const after=raw
+ proposal=await bright('merge',{before:c(),after})
+ popup('Review update','<h3>'+esc(c().title)+' → '+esc(after.title)+'</h3><p>Matching IDs keep work, grades, plans and PDFs. Unmatched old activities stay at the end. A version is saved first.</p><p>'+esc(proposal.report)+'</p>'+btn('Apply update','applyUpdate','primary'))
+}
+
+
+let tutorKey='',chatURL='',asking=false
+function tutor(mode){
+ const modes=['Embed','API Key','Codex','Dot','Local']
+ if(!modes.includes(mode))mode='Local'
+ const prompt=$('#question')?.value||'',answer=$('#reply')?.textContent||''
+ localStorage.tutor=mode
+ const web=mode==='Dot'||mode==='Embed',local=mode==='Local',api=mode==='API Key'
+ const lm=localStorage.engine==='lm'
+ const urls=['https://chatgpt.com/','https://claude.ai/','https://gemini.google.com/']
+ chatURL=mode==='Dot'?'https://chatgpt.com/dots':urls[Number(localStorage.site)]||urls[0]
+ let html='<nav>'+modes.map(m=>btn(m,'mode:'+m,m===mode?'primary':'')).join('')+'</nav>'
+ if(web)html+=mode==='Dot'?'<p>Choose your Dot, then paste your prompt.</p>':'<nav>'+urls.map((url,i)=>btn(new URL(url).host,'site:'+i,url===chatURL?'primary':'')).join('')+'</nav>'
+ if(local)html+='<p>Start the local server and enter your installed model ID.</p>'+btn('Ollama · 11434','engine:ollama',lm?'':'primary')+btn('LM Studio · 1234','engine:lm',lm?'primary':'')
+ if(api)html+='<label>OpenAI key · cleared on close. API usage may cost money.<input type="password" id="secret" autocomplete="off"></label>'
+ if(local||api)html+=field('Model','model',localStorage[api?'apiModel':lm?'lmModel':'ollamaModel']??(api?'gpt-5-mini':lm?'':'llama3.2'))
+ if(mode==='Codex')html+='<p>Uses your signed-in Codex CLI in read-only mode. Run codex login first.</p>'
+ popup('Tutor',html+'<label>Your question · Only include what you want to share<textarea rows="4" id="question">'+esc(prompt)+'</textarea></label><nav>'+
+ (c()?btn('Add activity','context'):'')+btn('Copy prompt','copyQuestion')+
+ (web?btn('Open embedded chat','chat','primary')+btn('Open externally','externalChat'):btn('Ask '+(local?'locally':api?'OpenAI':'Codex'),'ask','primary'))+'</nav><p id="reply" aria-live="polite">'+esc(answer)+'</p>')
+ if(api){$('#secret').value=tutorKey;$('#secret').oninput=e=>tutorKey=e.target.value}
+ if(local||api)$('[name=model]').oninput=e=>localStorage[api?'apiModel':lm?'lmModel':'ollamaModel']=e.target.value
+}
+modal.addEventListener('close',()=>{tutorKey='';if($('#secret'))$('#secret').value='';if($('#question'))modal.innerHTML=''})
+function notifyStudy(text){if(localStorage.alerts)bright('notify',text).then(ok=>{if(!ok)notice(text)}).catch(error)}
+function checkPlan(){
+ const d=new Date(),day=dateKey(d)
+ if(!db||!localStorage.alerts||localStorage.notified===day||d.toTimeString().slice(0,5)<localStorage.alerts)return
+ const total=db.courses.flatMap(x=>x.lessons).filter(a=>!a.done&&a.planned===day).length
+ if(total){localStorage.notified=day;notifyStudy(total+' planned today. Open My week when ready.')}
+}
+setInterval(checkPlan,30000)
 async function act(id){
  const [key,n]=id.split(':'),i=Number(n)
- if(key==='close')return modal.close()
+
+ if(key==='alerts')return popup('Notifications','<p>While Brightstep is open or minimized, get one daily reminder for unfinished plans and a focus timer alert.</p><label>'+(localStorage.alerts?'On':'Off')+' · Reminder time<input id="alarm" type="time" value="'+esc(localStorage.alerts||'09:00')+'"></label>'+btn('Enable and test','enableAlerts','primary')+btn('Turn off','disableAlerts'))
+ if(key==='enableAlerts'){if(!$('#alarm').value)throw Error('Choose a time.');localStorage.alerts=$('#alarm').value;notifyStudy('Study reminders are on.');return modal.close()}
+ if(key==='disableAlerts'){localStorage.removeItem('alerts');return modal.close()}
+ if(key==='fullscreen'){
+ if(view!=='focus'){if(!['home','library'].includes(view)||!c())return;focusView()}
+ const on=!main.classList.contains('focused');focusState(on);return bright('fullscreen',on)}
+ if(key==='tutor')return tutor(localStorage.tutor)
+ if(key==='mode')return tutor(n)
+ if(key==='site'||key==='engine'){localStorage[key]=n;return tutor(localStorage.tutor)}
+ if(key==='context')return $('#question').value+='\n'+c().title+' / '+l().title+'\n'+l().instructions+'\n'+(l().rubric||'')
+ if(key==='copyQuestion'){await navigator.clipboard.writeText($('#question').value);return notice('Prompt copied')}
+ if(key==='chat'||key==='externalChat')return bright(key==='chat'?'chat':'link',chatURL)
+ if(key==='ask'){
+ if(asking)return
+ const mode=localStorage.tutor
+ asking=true;$('#reply').textContent='Thinking…'
+ try{
+ const response=await bright('ask',{mode,engine:localStorage.engine,model:$('[name=model]')?.value,key:mode==='API Key'?tutorKey:'',prompt:$('#question').value})
+ if($('#reply'))$('#reply').textContent=mode+' · '+response
+ }catch(e){if($('#reply'))$('#reply').textContent=e.message}
+ finally{asking=false}return
+ }
+if(key==='close')return modal.close()
  if(key==='themes')return appearance()
  if(key==='preview')return appearance(i)
  if(key==='cancelLook')return endLook()
@@ -271,6 +371,34 @@ async function act(id){
  if(key==='copy'){await navigator.clipboard.writeText(info.guide);modal.querySelector('footer').textContent='Copied';return}
  await pending
  switch(key){
+ case 'update':
+ popup('Update course','<p>Use a revised export with the same activity IDs.</p><input type="file" id="revision" accept=".brightstep,.json">')
+ $('#revision').onchange=e=>{if(e.target.files[0])updateFile(e.target.files[0]).catch(error)};return
+ case 'applyUpdate':db.courses[db.current]=proposal.item;db.step=c().resume;await save(true);modal.close();return syllabus()
+ case 'resource':return bright('link',c().lessons[i].links[Number(id.split(':')[2])].url)
+ case 'pdf':return bright('pdf',c().lessons[i].attachments[Number(id.split(':')[2])])
+ case 'addPdf':case 'removePdf':case 'addLink':case 'removeLink':{
+ capture();const a=draft.lessons[index];a.links??=[];a.attachments??=[]
+ if(key==='addPdf'){for(const f of await bright('attach'))if(!a.attachments.some(t=>t.sha256===f.sha256))a.attachments.push(f)}
+ if(key==='removePdf')a.attachments.splice(i,1)
+ if(key==='addLink')a.links.push({name:'',url:''})
+ if(key==='removeLink')a.links.splice(i,1)
+ storeDraft();draw();$('#detail .resource:last-of-type input')?.focus();return}
+ case 'week':return week(i||0)
+ case 'assign':{
+ const [j,k]=$('#planItem').value.split(':');db.courses[j].lessons[k].planned=n;await save();return weekOnDate(n)}
+ case 'schedule':{
+ const j=n===undefined?db.current:i,k=n===undefined?db.step:Number(id.split(':')[2]),a=db.courses[j].lessons[k]
+ popup('Plan a day','<p>'+esc(a.title)+'</p><input type="date" id="day" value="'+esc(a.planned||dateKey(new Date()))+'"><nav>'+btn('Save day','plan:'+j+':'+k,'primary')+btn('Clear','unplan:'+j+':'+k)+'</nav>');return}
+ case 'plan':case 'unplan':{
+ const a=db.courses[i].lessons[Number(id.split(':')[2])],was=a.planned
+ a.planned=key==='plan'?$('#day').value:'';await save()
+ if(view==='focus')focusView()
+ return weekOnDate(a.planned||was||dateKey(new Date()))}
+ case 'versions':{
+ versions=await bright('versions')
+ return popup('Backup history','<p>Up to 30 local versions. Restoring replaces your library and saves the current version first.</p>'+ (versions.length?versions.map((v,j)=>btn('Review · '+v.slice(0,8)+' '+v.slice(9,11)+':'+v.slice(11,13)+':'+v.slice(13,15)+' UTC','version:'+j)).join(' '):'<p>No earlier saves yet.</p>'))}
+
  case 'tasks':return tasks()
  case 'one':{
  const first=[...document.querySelectorAll('#matches button')].find(b=>!b.textContent.startsWith('✓'))
@@ -285,10 +413,10 @@ async function act(id){
  case 'tools':return notebook()
  case 'timer':clearInterval(tick);ends=ends?0:Date.now()+600000;if(ends)tick=setInterval(updateClock,500);return updateClock()
  case 'backup':if(await bright('backup',db))modal.querySelector('footer').textContent='Backup saved.';return
- case 'restore':{
- const data=await bright('restore')
+ case 'version':case 'restore':{
+ const data=key==='version'?await bright('version',versions[i]):await bright('restore')
  if(data&&confirm('Replace this library with '+data.courses.length+ ' courses and '+(data.archive?.length||0)+' archived?\n'+data.courses.map(x=>x.title).join('\n')+'\nMake a backup first.')){
- const old=db;db=data;try{await save()}catch(e){db=old;throw e}
+ const old=db;db=data;try{await save(true)}catch(e){db=old;throw e}
  removed=null;modal.close();library()}return}
  case 'undoCourse':if(removed&&db.courses.length<6){db.courses.push(removed);removed=null;await save();modal.close();library()}else modal.querySelector('footer').textContent='Free a course slot first.';return
  case 'library':return library()
@@ -318,7 +446,7 @@ async function act(id){
  if(invalid>=0){index=invalid;bulk=false;draw();throw Error('Check activity '+(index+1)+' for a title, 1–1440 whole minutes and a valid link.')}
  const item=await bright('check',draft),pos=draft.lessons.indexOf(bookmark)
  if(!replace){if(db.courses.length>=6)throw Error('Archive a course to make space first.');db.current=db.courses.length}
- db.courses[db.current]=item;db.step=pos>=0?pos:Math.max(0,next(c()));await save();localStorage.removeItem('studio');modal.close();return home()}
+ db.courses[db.current]=item;db.step=pos>=0?pos:Math.max(0,next(c()));await save(true);localStorage.removeItem('studio');modal.close();return home()}
  case 'archives':return popup('Archive',db.archive.map((x,k)=>'<p>'+esc(x.title)+' · '+count(x)+' / '+x.lessons.length+'</p>'+btn('Restore','bring:'+k)).join(''))
  case 'archive':{
  const active=c()
@@ -358,7 +486,9 @@ async function act(id){
 modal.onclose=()=>{if($('#studio')&&!modal.open&&view==='library')library()}
 document.onclick=e=>{const b=e.target.closest('button');if(b){e.preventDefault();if(preview!==null&&!b.closest("#picker")){endLook();return}act(b.dataset.action).catch(error)}}
 document.onchange=e=>{if(e.target.id==='calm'){localStorage.calm=e.target.checked?'yes':'no';look(preview??themes.indexOf(localStorage.theme))}}
-document.onkeydown=e=>{if(preview!==null){if(e.key==='Escape')endLook();return}if(modal.open)return;if(e.key==='Escape'&&view==='focus')act('home').catch(error);if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='t')act('themes')}
+document.onkeydown=e=>{if(preview!==null){if(e.key==='Escape')endLook();return}if(modal.open)return;
+ if(e.key==='F11'||(e.ctrlKey&&e.metaKey&&e.key.toLowerCase()==='f')||(e.key==='Escape'&&main.classList.contains('focused'))){e.preventDefault();if(!e.repeat)act('fullscreen').catch(error);return}
+ if(e.key==='Escape'&&view==='focus')act('home').catch(error);if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='t')act('themes')}
 const ready=(async()=>{
  theme(themes.indexOf(localStorage.theme))
  if(localStorage.theme==='album')await photo('restore').catch(e=>{theme(0);error(e)});info=await bright('init')
@@ -368,12 +498,18 @@ const ready=(async()=>{
 ready.catch(e=>main.textContent=e.message)
 async function smokeTest(){
  await ready
+ await act('tutor')
+ for(const m of ['Embed','API Key','Codex','Dot','Local']){
+ await act('mode:'+m)
+ if(!$('#question'))throw Error('Tutor unavailable')
+ }
+ await act('close');await act('alerts');await act('close')
  await act('import');await reviewCourse(JSON.stringify(info.demo));if(!modal.querySelector('[data-action=enroll]'))throw Error('Course review failed');modal.close()
  await act('new');await act('bulk');$('[name=lines]').value='# Test\nFirst\nSecond';await act('append');await act('down');await act('duplicate');await act('undoEdit')
  if(draft.lessons[1].unit!=='Test'||draft.lessons.length!==2)throw Error('Bulk creation failed')
  await act('close');await act('resumeDraft');if(draft.lessons[0].title!=='Second')throw Error('Recovery failed')
  localStorage.removeItem('studio');modal.close()
- await act('demo');await act('commit');await act('archive:0');await act('bring:0');await act('syllabus');if(!main.querySelector('article'))throw Error('Syllabus failed');await act('focus')
+ await act('demo');await act('commit');await act('archive:0');await act('bring:0');await act('week');await act('assign:2026-12-14');if(l().planned!=='2026-12-14')throw Error('Planning failed');await act('close');await act('versions');await act('close');await act('syllabus');if(!main.querySelector('article'))throw Error('Syllabus failed');await act('focus');focusState(true);if(!main.classList.contains('focused'))throw Error('Focus failed');focusState(false)
  const work=$('[name=work]');work.value='saved';work.dispatchEvent(new Event('input'));await pending
  await act('tools');$('[name=steps]').value='Step 1';$('[name=steps]').oninput();await act('close');await act('tasks');await act('one');await act('toggle:0');await act('grade:0');$('[name=score]').value='86';await act('record:0')
  for(let i=0;i<7;i++){await act('themes');await act('preview:'+i);await act('apply');library();home()}

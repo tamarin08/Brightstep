@@ -155,7 +155,7 @@ partial class Brightstep {
  bool library=title=="my courses",home=title=="today";
  var line=new DockPanel{Margin=Gap(3)};page.Children.Add(line);
  if(library||home){
- var r=Row(line,0);DockPanel.SetDock(r,Dock.Right);Theme(r);}
+ Navigation(line);}
  Brand(line);
  if(library||home){
  string label=home?new[]{"today","Today","Today’s study","~/today","Today","Today","Today"}[style]:new[]{"my courses","My courses","My library","~/courses","Course channels","My courses","My library"}[style];

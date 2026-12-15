@@ -103,3 +103,9 @@ dialog:has(#studio){width:min(1080px,96vw);max-height:94vh}
 #detail h3{margin-top:12px}
 .pair{display:flex;gap:12px}.pair label{margin-block:0}.pair input{max-width:100px}
 @media(max-width:740px){#studio{display:block}#outline{max-height:140px}}
+
+.resource{display:grid;grid-template-columns:1fr 1.5fr auto;gap:8px;align-items:center}.resource label{min-width:0}@media(max-width:580px){.resource{display:block}}
+
+header,nav{flex-wrap:wrap;gap:6px}main,section,article,nav,header,dialog,button,select,input,textarea{min-width:0;max-width:100%;overflow-wrap:anywhere}#reply{white-space:pre-wrap;user-select:text} @media(max-width:540px){dialog{padding:14px}main{padding-inline:12px}h1{font-size:2rem}}
+
+body main.focused{max-width:890px;padding-block:6vh}main.focused>header,main.focused [data-action=home],main:not(.focused) .focusTutor{display:none}main.focused textarea[name=work]{min-height:20vh}

@@ -29,7 +29,7 @@ partial class Brightstep {
   if(result.Count==0)throw new Exception("Add at least one activity title.");
   return result;}
  static Lesson CopyActivity(Lesson x){
-  return new Lesson{title=x.title+" (copy)",type=x.type,unit=x.unit,minutes=x.minutes,url=x.url,instructions=x.instructions,rubric=x.rubric};}
+  return new Lesson{links=Clone(x.links),attachments=Clone(x.attachments),title=x.title+" (copy)",type=x.type,unit=x.unit,minutes=x.minutes,url=x.url,instructions=x.instructions,rubric=x.rubric};}
  static ComboBox Pick(Panel p,IEnumerable<string> options,int at){
   var box=new ComboBox{ItemsSource=options.ToArray(),SelectedIndex=at,Padding=new Thickness(8),FontSize=16,Margin=Gap(6)};
   p.Children.Add(box);return box;}
@@ -111,7 +111,7 @@ partial class Brightstep {
    else{data.current=db.courses.IndexOf(original);data.courses[data.current]=draft;}
    data.step=draft.lessons.IndexOf(bookmark);
    if(data.step<0)data.step=Math.Max(0,draft.lessons.FindIndex(a=>!a.done));
-   draft.resume=data.step;WriteDisk(data);db=data;
+   draft.resume=data.step;WriteDisk(data,true);db=data;
    if(!testing||testStudio)File.Delete(DraftPath);Home();},pink);
   Btn(toolbar,"Back to courses",LibraryView,"#EFEFF2",ink);
   Btn(toolbar,"Discard changes",()=>{if(MessageBox.Show("Discard this draft? Your saved course will stay unchanged.","Course studio",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;File.Delete(DraftPath);LibraryView();},"#EFEFF2",ink);
@@ -146,6 +146,7 @@ partial class Brightstep {
    var unit=Field(right,"Module (optional)",x.unit);unit.TextChanged+=(o,e)=>{x.unit=unit.Text;persist();};
    var body=Field(right,"Instructions",x.instructions,90);body.TextChanged+=(o,e)=>{x.instructions=body.Text;persist();};
    var url=Field(right,"Resource link",x.url);url.TextChanged+=(o,e)=>{x.url=url.Text.Trim();persist();};
+   EditMaterials(right,x,persist);
    var rubric=Field(right,"What does success look like?",x.rubric,65);rubric.TextChanged+=(o,e)=>{x.rubric=rubric.Text;persist();};
   };
   draw();}

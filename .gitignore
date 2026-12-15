@@ -1,3 +1,7 @@
 *.exe
 desktop/node_modules/
 desktop/dist/
+
+build-webview/
+webview.zip
+*.dll

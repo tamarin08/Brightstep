@@ -66,11 +66,22 @@ partial class Brightstep {
  File.WriteAllText(ArtFile,art);
  if(album&&String.IsNullOrEmpty(personal))File.WriteAllText(AlbumFile,"");else if(!String.IsNullOrEmpty(personal))File.WriteAllLines(AlbumFile,new[]{personal,selected??""});}
  void KeyboardNavigationHandler(object sender,KeyEventArgs e){
+ if(Keyboard.Modifiers==ModifierKeys.Control){
+ bool plus=e.Key==Key.OemPlus||e.Key==Key.Add,minus=e.Key==Key.OemMinus||e.Key==Key.Subtract;
+ if(plus||minus||e.Key==Key.D0||e.Key==Key.NumPad0){
+ e.Handled=true;var current=root.LayoutTransform.Value.M11;
+ var factor=plus?Math.Min(1.6,current+.1):minus?Math.Max(.8,current-.1):1;
+ root.LayoutTransform=new System.Windows.Media.ScaleTransform(factor,factor);return;}}
  if(shade!=null){if(e.Key==Key.Escape){e.Handled=true;Dismiss();}else if(!shade.IsKeyboardFocusWithin){e.Handled=true;shade.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));}return;}
  if(e.Key==Key.T&&Keyboard.Modifiers==ModifierKeys.Control&&dashboard){e.Handled=true;Gallery();return;}
+ if(e.Key==Key.F11||(fullscreen&&e.Key==Key.Escape)){e.Handled=true;if(!e.IsRepeat)FocusScreen();return;}
  if(studying&&e.Key==Key.Escape){e.Handled=true;Home();}}
+ void Navigation(DockPanel parent){
+ var r=Row(parent,0);Theme(r);
+ Action<double> arrange=w=>{var side=w>=680?Dock.Right:Dock.Top;if(DockPanel.GetDock(r)!=side)DockPanel.SetDock(r,side);};
+ arrange(page.ActualWidth);parent.SizeChanged+=(o,e)=>arrange(e.NewSize.Width);}
  void Theme(Panel row){
- Btn(row,"Study",Study,"#EFEFF2",ink,15);
+ Btn(row,"Tutor",Tutor,"#EFEFF2",ink,15);Btn(row,"Study",Study,"#EFEFF2",ink,15);
  if(aero||album){
  if(!album||selected!=null)foreach(int delta in new[]{-1,1}){
  int step=delta;Btn(row,step<0?"‹":"›",()=>{RefreshWall(step);Remember();Reveal(wall);},"#EFEFF2",ink,16).ToolTip=delta<0?"Previous photo":"Next photo";}}

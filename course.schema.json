@@ -11,7 +11,9 @@
       "type": "string",
       "pattern": "\\S"
     },
-    "overview": {"type": "string"},
+    "overview": {
+      "type": "string"
+    },
     "lessons": {
       "type": "array",
       "minItems": 1,
@@ -78,6 +80,63 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,100}$"
+          },
+          "planned": {
+            "type": "string",
+            "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "url"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "pattern": "^https?://[^\\s]+$"
+                }
+              }
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "sha256"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "data": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "contentEncoding": "base64"
+                }
+              }
             }
           }
         }

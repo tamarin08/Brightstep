@@ -1,12 +1,12 @@
 {
   "name": "brightstep",
   "productName": "Brightstep",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "Unlicense",
   "main": "main.cjs",
   "private": true,
   "scripts": {
-    "test": "node --test test.cjs",
+    "test": "node --test test.cjs tutor.test.cjs && node roundtrip.cjs",
     "start": "electron .",
     "package": "node package.cjs"
   },

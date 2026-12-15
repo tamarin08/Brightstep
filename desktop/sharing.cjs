@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path')
-const {course}=require('./core.cjs')
+const {course,assets}=require('./core.cjs')
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function syllabus(c){
  const css=fs.readFileSync(path.join(__dirname,'syllabus.css'),'utf8')
@@ -10,15 +10,15 @@ function syllabus(c){
  unit=u
  return heading+'<article><small>'+(i+1)+' · '+esc(l.type)+' · '+l.minutes+' min</small><h3>'+esc(l.title)+'</h3><p>'+esc(l.instructions)+'</p>'+
  (l.rubric?'<aside><b>Self-check</b>  '+esc(l.rubric)+'</aside>':'')+
- (l.url?'<a rel="noreferrer" href="'+esc(new URL(l.url).href)+'">Open '+esc(new URL(l.url).hostname)+' ↗</a>':'')+'</article>'
+ (l.url?'<a rel="noreferrer" href="'+esc(new URL(l.url).href)+'">Open '+esc(new URL(l.url).hostname)+' ↗</a>':'')+l.links.map(r=>'<br><a rel="noreferrer" href="'+esc(r.url)+'">'+esc(r.name)+' ↗</a>').join('')+l.attachments.map(a=>'<br><a download="'+esc(a.name)+'" href="data:application/pdf;base64,'+a.data+'">'+esc(a.name)+' (PDF)</a>').join('')+'</article>'
  }).join('')+'</html>'
 }
-function documentFor(raw,mode){
- const {resume,...c}=course(raw)
+function documentFor(raw,mode,files=false){
+ const {resume,...c}=assets.bundle(course(raw),files)
  if(mode==='html')return {name:'syllabus',ext:'html',content:syllabus(c)}
  if(mode==='personal')return {name:'private-course',ext:'json',content:JSON.stringify(c,null,2)}
  if(!['brightstep','json'].includes(mode))throw Error('Unknown format')
- const clean={title:c.title,overview:c.overview||'',lessons:c.lessons.map(({title,unit,type,minutes,rubric,instructions,url})=>({title,unit,type,minutes,rubric,instructions,url}))}
+ const clean={title:c.title,overview:c.overview||'',lessons:c.lessons.map(({id,title,unit,type,minutes,rubric,instructions,url,links,attachments})=>({id,title,unit,type,minutes,rubric,instructions,url,links:links.map(({name,url})=>({name,url})),attachments}))}
  return {name:'course',ext:mode,content:JSON.stringify(clean,null,2)}
 }
 module.exports={documentFor}

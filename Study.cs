@@ -13,9 +13,10 @@ partial class Brightstep {
  void Clock(){
  if(timerClock==null){
  timerClock=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
- timerClock.Tick+=(o,e)=>{if(DateTime.Now>=until){timerClock.Stop();Notice("Ten minutes complete. Take a break.");}Clock();};}
+ timerClock.Tick+=(o,e)=>{if(DateTime.Now>=until){timerClock.Stop();NotifyStudy("Ten minutes complete. Take a break.");Notice("Ten minutes complete. Take a break.");}Clock();};}
  if(timerButton!=null)((TextBlock)timerButton.Content).Text=timerClock.IsEnabled?(until-DateTime.Now).ToString(@"mm\:ss")+" · Stop":"10 min timer";}
  void FocusTools(Panel row){
+ Btn(row,"Plan a day",()=>ScheduleDay(lesson,FocusView),"#EFEFF2",ink);
  Btn(row,"Skip for now",()=>{
  for(int d=1;d<course.lessons.Count;d++){int k=(db.step+d)%course.lessons.Count;
  if(!course.lessons[k].done){db.step=k;Save();FocusView();return;}}
@@ -52,19 +53,20 @@ partial class Brightstep {
  data.archive.Add(data.courses[i]);data.courses.RemoveAt(i);
  if(i<data.current)data.current--;data.current=Math.Max(0,Math.Min(data.current,data.courses.Count-1));}
  data.step=data.courses.Count==0?0:Math.Max(0,Math.Min(data.courses[data.current].resume,data.courses[data.current].lessons.Count-1));
- WriteDisk(data);db=data;managing=false;LibraryView();Notice(restore?"Course restored":"Course archived");}
- void RestoreLibrary(string text){
+ WriteDisk(data,true);db=data;managing=false;LibraryView();Notice(restore?"Course restored":"Course archived");}
+ void RestoreLibrary(string text,bool portable=false){
  var data=json.Deserialize<Library>(text);
  if(data==null||data.courses==null||data.courses.Count>6||text.IndexOf("\"courses\"",StringComparison.Ordinal)<0)throw new Exception("Choose a Brightstep library backup.");
- foreach(var item in data.courses.Concat(data.archive))Check(item);
+ foreach(var item in data.courses.Concat(data.archive)){if(portable)MaterialCheck(item,true);Check(item);}
  if(data.current<0||data.current>=Math.Max(1,data.courses.Count)||data.step<0||data.step>=(data.courses.Count==0?1:data.courses[data.current].lessons.Count))throw new Exception("Invalid backup position.");
  if(!testing&&MessageBox.Show("Replace your library with "+data.courses.Count+" active courses and "+data.archive.Count+" archived?\n"+String.Join("\n",data.courses.Select(c=>c.title))+"\nBack up current work first.","Restore",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
- WriteDisk(data);db=data;removed=null;LibraryView();}
+ WriteDisk(data,true);db=data;removed=null;LibraryView();}
  void Study(){
  Start("Across courses");
  var tools=Row(page);Btn(tools,"← Courses",LibraryView);
- Btn(tools,"Back up library",()=>{var d=new SaveFileDialog{FileName="Brightstep-backup.json",Filter="JSON|*.json"};if(d.ShowDialog()==true){File.WriteAllText(d.FileName,json.Serialize(db));Notice("Backup saved");}},"#EFEFF2",ink);
- Btn(tools,"Restore backup",()=>{var d=new OpenFileDialog{Filter="JSON|*.json"};if(d.ShowDialog()==true)RestoreLibrary(File.ReadAllText(d.FileName));},"#EFEFF2",ink);
+ Btn(tools,"Notifications",Alerts,"#EFEFF2",ink);Btn(tools,"Week",()=>Week(DateTime.Today),pink);Btn(tools,"Versions",VersionList,"#EFEFF2",ink);
+ Btn(tools,"Back up library",()=>{var d=new SaveFileDialog{FileName="Brightstep-backup.json",Filter="JSON|*.json"};if(d.ShowDialog()==true){File.WriteAllText(d.FileName,Backup(db));Notice("Backup saved");}},"#EFEFF2",ink);
+ Btn(tools,"Restore backup",()=>{var d=new OpenFileDialog{Filter="JSON|*.json"};if(d.ShowDialog()==true)RestoreLibrary(File.ReadAllText(d.FileName),true);},"#EFEFF2",ink);
  if(removed!=null)Btn(tools,"Undo course removal",()=>{RequireSlot(db);db.courses.Add(removed);Save();removed=null;LibraryView();},pink);
  var q=Field(page,"Search courses, activities, notes and work","");
  var row=Row(page);var budget=new ComboBox{ItemsSource=new[]{"Any time","5 min","10 min","20 min","45 min"},SelectedIndex=0,FontSize=16,Padding=new Thickness(9),Margin=new Thickness(0,0,12,0)};row.Children.Add(budget);

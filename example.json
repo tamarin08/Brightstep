@@ -3,6 +3,7 @@
   "overview": "Practice seeing shapes by drawing the space inside a mug handle. Bring a mug, paper and a pencil.",
   "lessons": [
     {
+      "id": "observe",
       "unit": "Contours",
       "type": "reading",
       "title": "Notice negative space",
@@ -11,6 +12,7 @@
     },
     {
       "unit": "Contours",
+      "id": "draw",
       "type": "assignment",
       "title": "Draw the space inside a handle",
       "minutes": 8,

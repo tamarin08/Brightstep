@@ -77,3 +77,19 @@ Theme opens a live preview of the current page. Apply keeps the choice. Escape o
 Open Study to find activities across courses, search notes and work, filter by available minutes or let Pick one open the first matching unfinished activity. In a lesson, use Skip for now, the ten-minute timer or Scratchpad & steps. The scratchpad is shared across the library. A checklist belongs to one activity. Brightstep remembers the selected activity per course.
 
 Study also offers library backup, restore and undo for the most recent course removal in this session. Backups contain private course data, progress, notes, checklists and scratchpad. Store them securely. They exclude wallpaper files and appearance settings. Restore replaces the library after confirmation.
+
+## Study and share
+
+Use Course studio to attach PDFs or add named links. Share & export offers a reusable course and a standalone HTML syllabus. Select Include PDFs only when you have permission. Review a revision in Syllabus → Update from file to keep your own progress. Study → Versions keeps up to 30 local snapshots. Use Back up library to move your library with PDFs.
+
+Week plans are optional. Study → Notifications enables reminders for today's unfinished plans and the end of a ten-minute focus timer while Brightstep is open or minimized. The operating system can silence these alerts.
+
+From Today or a lesson, press F11 (also Control+Command+F on Mac) for focused fullscreen. Escape exits. Use Ctrl (Command on Mac) with +, − or 0 to zoom or reset. Windows uses the system display scale.
+
+## Tutor
+
+Local is the default. Start Ollama on port 11434 or LM Studio's local server on port 1234, then enter a downloaded model's exact ID. Brightstep connects to 127.0.0.1 only in this mode. Use a local model to stay offline. No model is bundled.
+
+Embed opens ChatGPT, Claude or Gemini. Dot opens ChatGPT Dots. Copy and paste your question yourself. Use Open externally if a provider blocks embedded sign-in. Web logins may persist. Windows embedding needs Microsoft Edge WebView2 Runtime. The x64 Windows build downloads a pinned SDK at build time and needs its DLLs alongside the EXEs.
+
+API Key uses OpenAI Chat Completions and may incur charges. The key clears on closing the tutor. Codex runs the signed-in codex CLI on PATH in an ephemeral read-only session. Run codex login before first use. Each Ask sends the current prompt as a separate question. Add activity inserts the course and activity titles, instructions and rubric for review. The tutor never automatically submits files, notes or grades.

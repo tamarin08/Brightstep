@@ -66,7 +66,7 @@ partial class Brightstep {
  void DeskTop(string title){
  var bar=new DockPanel();page.Children.Add(bar);
  if(title=="my courses"||title=="today"){
- var r=Row(bar,0);DockPanel.SetDock(r,Dock.Right);Theme(r);}
+ Navigation(bar);}
  var left=new StackPanel{Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
  bar.Children.Add(left);
  Brand(left);
