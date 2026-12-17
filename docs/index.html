@@ -1,27 +1,111 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Brightstep · Offline self-study</title><link rel="icon" href="brightstep.svg">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brightstep · Offline self-study</title>
+<meta name="description" content="Build a course, plan a week and pick up where you left off. Free offline study software for Windows, macOS and Linux.">
+<link rel="icon" href="icon.png">
 <style>
-*{box-sizing:border-box}body{margin:0;color:#191825;font:17px/1.55 system-ui,sans-serif;border-top:6px solid;border-image:linear-gradient(90deg,#cb006a 20%,#ffab00 20% 40%,#80b501 40% 60%,#00aced 60% 80%,#8038ae 80%) 1}
-main{max-width:1270px;padding:0 5%;margin:auto}header,footer,nav,b{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}header,footer{justify-content:space-between;padding:24px 0}b{font-size:24px;gap:9px}a{color:inherit;text-underline-offset:4px}a:hover{color:#ae005b}article{display:grid;grid-template-columns:4fr 5fr;gap:6%;align-items:center;padding:6vh 0 9vh}h1{font-size:clamp(50px,5.6vw,83px);line-height:1.01;letter-spacing:-.065em;margin:0;font-weight:620}span{color:#bf0066}p{max-width:40ch;color:#505165;font-size:19px;margin:26px 0}.cta{display:inline-block;color:white;background:#191825;padding:15px 21px;text-decoration:none;font-weight:600}.cta:hover{background:#b60063;color:white}small{display:block;margin-top:12px;color:#56576a}figure{margin:0;min-width:0}figure img{display:block;width:100%;box-shadow:0 16px 48px #24172f1c;border:1px solid #dedde5}figcaption{margin-top:20px;font-size:14px}button{border:none;background:white;font:inherit;padding:7px 10px;cursor:pointer;color:#282637}button[aria-pressed=true],button:hover{background:#fce8f2;color:#9c0052}section,footer{border-top:1px solid #ddd;padding:27px 0}section{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}h2{font-size:21px;margin:0 0 8px}footer{font-size:14px}@media(max-width:800px){article,section{display:block}figure,section div{margin-top:32px}article{padding:24px 0}nav{font-size:14px}}
+*{box-sizing:border-box}
+:root{--paper:#fff;--ink:#17151f;--soft:#555465;--line:#dedde6;--accent:#c70068;--wash:#f6f5f8;--on:#fff;color-scheme:light}
+:root.dark{--paper:#15151c;--ink:#fafaff;--soft:#c1c0cf;--line:#393841;--accent:#ff7aba;--wash:#282832;--on:#18131c;color-scheme:dark}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+body:before{content:"";display:block;height:6px;background:linear-gradient(90deg,#d40074 20%,#f26522 20% 40%,#8cbf26 40% 60%,#00aeef 60% 80%,#7b2e9e 80%)}
+main{max-width:1380px;margin:auto;padding:0 5%}
+header,nav,.brand,footer,.switcher,.themes,.mode{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+header,footer,.switcher{justify-content:space-between}
+header{padding:24px 0}
+.brand{font-size:24px;letter-spacing:-1px;font-weight:650;gap:10px}
+a{color:inherit;text-underline-offset:4px}
+a:hover{color:var(--accent)}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+article{display:grid;grid-template-columns:39fr 61fr;gap:5%;align-items:center;padding:5vh 0 8vh}
+h1{font-size:clamp(48px,5.5vw,86px);line-height:1.02;letter-spacing:-.065em;margin:0;font-weight:640}
+em{font-style:normal;color:var(--accent)}
+p,small,footer{color:var(--soft)}
+p{margin:10px 0}
+.intro p{font-size:clamp(17px,1.42vw,21px);margin:24px 0;max-width:37ch}
+.cta{display:inline-block;background:var(--accent);color:var(--on);padding:15px 22px;text-decoration:none;font-weight:650}
+.cta:hover{background:var(--ink);color:var(--paper)}
+small{display:block;margin-top:10px;font-size:14px}
+figure{margin:0;min-width:0}
+#shot{display:block;width:100%;height:auto;box-shadow:0 12px 36px #1912331c;border:1px solid var(--line)}
+.switcher{margin:16px 0 8px;gap:8px;font-size:14px}
+.themes,.mode{gap:3px}
+button{cursor:pointer;border:0;background:transparent;font:inherit;color:inherit;padding:8px 10px;min-height:38px}
+button:hover{background:var(--wash)}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.themes{font-size:14px}.themes button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+section,footer{border-top:1px solid var(--line);padding:36px 0}
+h2{font-size:clamp(28px,3vw,40px);line-height:1.15;letter-spacing:-.045em;margin:0 0 26px}
+h3{font-size:20px;margin:0;letter-spacing:-.025em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 5%}
+.grid div{border-top:3px solid var(--line);padding-top:16px}
+.grid div:nth-child(1){border-color:#d40074}.grid div:nth-child(2){border-color:#f26522}.grid div:nth-child(3){border-color:#8cbf26}.grid div:nth-child(4){border-color:#00aeef}.grid div:nth-child(5){border-color:#7b2e9e}
+#downloads .grid div{border:0;padding:0}
+#downloads h3{margin-bottom:8px}
+footer{font-size:14px}
+:focus-visible{outline:3px solid #00aeef;outline-offset:3px}
+@media(max-width:880px){article,.grid{grid-template-columns:1fr;gap:30px}article{padding:24px 0 38px}h1{font-size:clamp(51px,10vw,78px)}.intro p{max-width:55ch}header,nav{font-size:14px;gap:12px}header{padding:18px 0}.brand{font-size:21px}.brand img{width:30px}.grid{gap:20px}.themes button{padding:8px}.grid p{max-width:60ch}}
 </style>
-<main><header><b><img width="38" src="brightstep.svg" alt="">Brightstep</b><nav><a href="#downloads">Downloads</a><a href="https://github.com/tamarin08/Brightstep">GitHub ↗</a></nav></header>
-<article><div><h1>Study at<br>your pace<span>.</span></h1>
-<p>Keep up to six courses on your computer. Pick a reading or assignment, take notes, and come back right where you left off.</p>
-<a class="cta" href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe">Download for Windows ↓</a>
-<small>Free · Works offline · No account required</small></div>
-<figure><a id="full" href="preview.png"><img id="shot" src="preview.png" width="1120" style="height:auto" alt="Brightstep on Windows in Chromatic"></a>
-<figcaption>Windows themes · Select a preview to enlarge it
-<div><button aria-pressed="true" data-file="preview.png">Chromatic</button><button aria-pressed="false" data-file="aero.png">Aero</button><button aria-pressed="false" data-file="aqua.png">Aqua</button><button aria-pressed="false" data-file="literary.png">Literary</button><button aria-pressed="false" data-file="terminal.png">Terminal</button><button aria-pressed="false" data-file="afterglow.png">Afterglow</button><button aria-pressed="false" data-file="album.png">Album</button></div></figcaption></figure></article>
-<section id="downloads"><div><h2>Windows 10 &amp; 11</h2><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe">Installer (.exe)</a><small>Unsigned · Requires .NET Framework 4.8</small></div>
-<div><h2>macOS</h2><a href="https://github.com/tamarin08/Brightstep/releases">Mac downloads by version</a><small>Ad hoc signed · Not notarized</small></div>
-<div><h2>Linux</h2><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.deb">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.deb">ARM64 .deb</a><small><a href="https://github.com/tamarin08/Brightstep/releases/latest">Portable builds and checksums</a></small></div></section>
-<footer><a href="https://github.com/tamarin08/Brightstep/blob/main/AGENTS.md">Course authoring guide</a><a href="https://commons.wikimedia.org/wiki/File:Lake_mcdonald_in_glacier_national_park_Montana.jpg">Album by Jon Sullivan</a><a href="CREDITS.txt">Aero by 아사달 · CC BY 4.0</a><a href="https://github.com/tamarin08/Brightstep/blob/main/LICENSE">The Unlicense</a></footer></main>
+</head>
+<body><main>
+<header><div class="brand"><img src="brightstep.svg" width="36" alt="">Brightstep</div>
+<nav><a href="#features">Features</a><a href="#downloads">Downloads</a><a href="https://github.com/tamarin08/Brightstep">GitHub ↗</a></nav></header>
+<article>
+<div class="intro"><h1>Study at<br>your pace<em>.</em></h1>
+<p>Turn readings, videos and assignments into a course you can follow offline. Open one activity at a time and pick up where you left off.</p>
+<a class="cta" id="primary" href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Setup.exe">Download for Windows ↓</a>
+<small>Free · No account required · <a href="#downloads">All platforms</a></small></div>
+<figure>
+<a id="full" href="preview.png" aria-label="Enlarge the current screenshot"><img id="shot" src="preview.png" width="1120" height="790" alt="Brightstep course library on Windows in Chromatic light mode"></a>
+<figcaption>
+<div class="switcher"><span id="caption" aria-live="polite">Chromatic · Windows preview</span><div class="mode" role="group" aria-label="Page and preview brightness"><button aria-pressed="true" data-mode="light">☀ Light</button><button aria-pressed="false" data-mode="dark">☾ Dark</button></div></div>
+<div class="themes" role="group" aria-label="Preview a theme">
+<button aria-pressed="true" data-theme="preview">Chromatic</button>
+<button aria-pressed="false" data-theme="aero">Aero</button>
+<button aria-pressed="false" data-theme="aqua">Aqua</button>
+<button aria-pressed="false" data-theme="literary">Literary</button>
+<button aria-pressed="false" data-theme="terminal">Terminal</button>
+<button aria-pressed="false" data-theme="afterglow">Afterglow</button>
+<button aria-pressed="false" data-theme="album">Album</button>
+</div></figcaption></figure></article>
+<section id="features"><h2>From syllabus to study session<em>.</em></h2><div class="grid">
+<div><h3>Build your course</h3><p>Paste an outline into Course studio. Add named links, PDFs and a short self-check to each activity. Keep up to six courses active and archive the rest.</p></div>
+<div><h3>Plan a week</h3><p>Choose a day for each task, or leave it unscheduled. Optional reminders work while Brightstep is open or minimized.</p></div>
+<div><h3>Focus on one thing</h3><p>Press F11 for focused fullscreen. Start a ten-minute timer, break work into steps and save a note for next time.</p></div>
+<div><h3>See your progress</h3><p>Check off readings and track optional scores alongside completion. Update a course without losing your work on matching activities.</p></div>
+<div><h3>Share the syllabus</h3><p>Export a reusable course or a standalone HTML syllabus. Choose whether to include PDFs. Shared copies leave out your notes and grades.</p><a href="https://github.com/tamarin08/Brightstep/blob/main/AGENTS.md">Course authoring guide ↗</a></div>
+<div><h3>Ask a tutor</h3><p>Use Ollama or LM Studio with a downloaded model for offline chat. Online options include embedded chat sites, ChatGPT Dots, Codex and an OpenAI API key. Provider charges may apply.</p></div>
+</div></section>
+<section id="downloads"><h2>Download Brightstep <em>0.6.2</em></h2>
+<div class="grid">
+<div><h3>Windows 10 &amp; 11</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Setup.exe">x64 installer (.exe)</a><small>Unsigned · Requires .NET Framework 4.8<br>Embedded chat uses Edge WebView2.</small></div>
+<div><h3>macOS</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-macOS-arm64.zip">Apple silicon</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-macOS-x64.zip">Intel</a><small>ZIP archives · Ad hoc signed, not notarized</small></div>
+<div><h3>Linux</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-x64.deb">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-arm64.deb">ARM64 .deb</a><small>Portable archives · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-x64.tar.gz">x64</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-arm64.tar.gz">ARM64</a></small></div>
+</div><p><small><a href="https://github.com/tamarin08/Brightstep/releases/tag/v0.6.2">Release notes</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/SHA256SUMS.txt">SHA-256 checksums</a></small></p></section>
+<footer><a href="https://github.com/tamarin08/Brightstep/blob/main/LICENSE">The Unlicense</a><a href="https://commons.wikimedia.org/wiki/File:Lake_mcdonald_in_glacier_national_park_Montana.jpg">Album by Jon Sullivan</a><a href="CREDITS.txt">Aero by 아사달 · CC BY 4.0</a></footer>
+</main>
 <script>
-const buttons=document.querySelectorAll('button');
-for(const b of buttons)b.onclick=()=>{
- for(const item of buttons)item.setAttribute('aria-pressed',item===b);
- document.querySelector('#full').href=document.querySelector('#shot').src=b.dataset.file;
- document.querySelector('#shot').alt='Brightstep on Windows in '+b.textContent;
+const $=selector=>document.querySelector(selector)
+function update(){
+ const theme=$('[data-theme][aria-pressed=true]')
+ const dark=$('[data-mode=dark]').getAttribute('aria-pressed')==='true'
+ document.documentElement.classList.toggle('dark',dark)
+ $('#full').href=$('#shot').src=theme.dataset.theme+(dark?'-dark':'')+'.png'
+ $('#shot').alt='Brightstep course library on Windows in '+theme.textContent+(dark?' dark':' light')+' mode'
+ $('#caption').textContent=theme.textContent+' · Windows preview'
 }
-</script></html>
+for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+ for(const item of b.parentElement.children)item.setAttribute('aria-pressed',item===b)
+ update()
+ try{localStorage.brightMode=$('[data-mode][aria-pressed=true]').dataset.mode}catch{}
+}
+try{if(localStorage.brightMode==='dark')$('[data-mode=dark]').click()}catch{}
+if(!/Windows/.test(navigator.userAgent)){
+ $('#primary').href='#downloads'
+ $('#primary').textContent='Choose your download ↓'
+}
+</script></body></html>
