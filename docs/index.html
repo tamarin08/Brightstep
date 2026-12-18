@@ -66,7 +66,7 @@ footer{font-size:14px}
 </style>
 </head>
 <body><main>
-<header><div class="brand"><img src="brightstep.svg" width="36" alt="">Brightstep</div>
+<header><div class="brand"><img src="brightstep.svg" width="36" alt="Magenta logo of a running figure with a star-shaped head">Brightstep</div>
 <nav><a href="#features">Features</a><a href="#ai">AI in Brightstep</a><a href="#downloads">Downloads</a><a href="https://github.com/tamarin08/Brightstep">GitHub ↗</a></nav></header>
 <article>
 <div class="intro"><h1>Study at<br>your pace<em>.</em></h1>
@@ -74,7 +74,7 @@ footer{font-size:14px}
 <a class="cta" id="primary" href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe">Download for Windows ↓</a>
 <small>Free · No account required · <a href="#downloads">All platforms</a></small></div>
 <figure>
-<a id="full" href="preview.png" aria-label="Enlarge the current screenshot"><img id="shot" src="preview.png" width="1120" height="790" alt="Brightstep course library on Windows in Chromatic light mode"></a>
+<a id="full" href="preview.png" aria-labelledby="enlarge shot"><span id="enlarge" hidden>Enlarge preview</span><img id="shot" src="preview.png" width="1120" height="790" alt="Chromatic light mode. Six brightly colored course tiles with progress bars on a white background."></a>
 <figcaption>
 <div class="switcher"><span id="caption" aria-live="polite">Chromatic · Windows preview</span><div class="mode" role="group" aria-label="Page and preview brightness"><button aria-pressed="true" data-mode="light">☀ Light</button><button aria-pressed="false" data-mode="dark">☾ Dark</button></div></div>
 <div class="themes" role="group" aria-label="Preview a theme">
@@ -123,7 +123,7 @@ footer{font-size:14px}
 <div><h3>macOS</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-arm64.zip">Apple silicon</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-x64.zip">Intel</a><small>ZIP archives · Ad hoc signed, not notarized</small></div>
 <div><h3>Linux</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.deb">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.deb">ARM64 .deb</a><small>Portable archives · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.tar.gz">x64</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.tar.gz">ARM64</a></small></div>
 </div><p><small><a href="https://github.com/tamarin08/Brightstep/releases/latest">Latest version and release notes</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a></small></p></section>
-<footer><a href="https://github.com/tamarin08/Brightstep/blob/main/LICENSE">The Unlicense</a><a href="https://commons.wikimedia.org/wiki/File:Lake_mcdonald_in_glacier_national_park_Montana.jpg">Album by Jon Sullivan</a><a href="CREDITS.txt">Aero by 아사달 · CC BY 4.0</a></footer>
+<footer><a href="https://github.com/tamarin08/Brightstep/blob/main/LICENSE">Software · The Unlicense</a><a href="https://commons.wikimedia.org/wiki/File:Lake_mcdonald_in_glacier_national_park_Montana.jpg">Album photo by Jon Sullivan · Public domain</a><a href="CREDITS.txt">Aero artwork by 아사달 · CC BY 4.0</a></footer>
 </main>
 <script>
 const $=selector=>document.querySelector(selector)
@@ -132,12 +132,42 @@ $('#copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(prompt);$('#copied').textContent='Copied.'}
  catch{const range=document.createRange();range.selectNodeContents($('#sample'));const selection=getSelection();selection.removeAllRanges();selection.addRange(range);$('#copied').textContent='Copy the selected text and attach the course guide.'}
 }
+const descriptions = {
+  "preview": [
+    "Six brightly colored course tiles with progress bars on a white background.",
+    "Six brightly colored course tiles with progress bars on a charcoal background."
+  ],
+  "aero": [
+    "Glossy white course cards over a blue sky, floating bubbles and a grassy field.",
+    "Translucent navy course cards over a dimmed landscape with floating bubbles."
+  ],
+  "aqua": [
+    "A blue and white Technozen theme with soft glass tiles, mint accents and flowing waves.",
+    "A deep teal Technozen theme with translucent tiles, glowing cyan and green icons, and flowing waves."
+  ],
+  "literary": [
+    "Cream paper, serif headings and rust-colored progress lines in a two-column course list.",
+    "Warm brown panels, ivory serif headings and peach progress lines in a two-column course list."
+  ],
+  "terminal": [
+    "Dark green monospaced course names and segmented progress bars on a pale mint screen.",
+    "Glowing green monospaced course names and segmented progress bars on a nearly black screen."
+  ],
+  "afterglow": [
+    "A peach sunrise over layers of pink and lavender hills behind six course cards.",
+    "A crescent moon and stars above violet mountain ridges and six sunset-colored course cards."
+  ],
+  "album": [
+    "Frosted ivory course cards over a photograph of Lake McDonald and distant mountains.",
+    "Smoky glass course cards with amber progress bars over Lake McDonald and distant mountains."
+  ]
+}
 function update(){
  const theme=$('[data-theme][aria-pressed=true]')
  const dark=$('[data-mode=dark]').getAttribute('aria-pressed')==='true'
  document.documentElement.classList.toggle('dark',dark)
  $('#full').href=$('#shot').src=theme.dataset.theme+(dark?'-dark':'')+'.png'
- $('#shot').alt='Brightstep course library on Windows in '+theme.textContent+(dark?' dark':' light')+' mode'
+ $('#shot').alt=theme.textContent+(dark?' dark':' light')+' mode. '+descriptions[theme.dataset.theme][Number(dark)]
  $('#caption').textContent=theme.textContent+' · Windows preview'
 }
 for(const b of document.querySelectorAll('[data-mode],[data-theme]'))b.onclick=()=>{
