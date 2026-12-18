@@ -63,10 +63,17 @@ footer{font-size:14px}
 .paths details p{margin:0 0 16px}
 .paths summary:hover{color:var(--accent)}
 @media(max-width:880px){.paths{grid-template-columns:1fr;gap:30px}article,.grid{grid-template-columns:1fr;gap:30px}article{padding:24px 0 38px}h1{font-size:clamp(51px,10vw,78px)}.intro p{max-width:55ch}header,nav{font-size:14px;gap:12px}header{padding:18px 0}.brand{font-size:21px}.brand img{width:30px}.grid{gap:20px}.themes button{padding:8px}.grid p{max-width:60ch}}
+.brand{position:relative}
+.brand img{aspect-ratio:380/416;transform-origin:50% 86%}
+.landing{position:absolute;pointer-events:none;bottom:-4px;height:5px;border-radius:8px}
+@media(prefers-reduced-motion:no-preference){
+ .arriving body:before{animation:stripe 1.08s cubic-bezier(.22,.68,.22,1) both}
+ @keyframes stripe{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+}
 </style>
 </head>
 <body><main>
-<header><div class="brand"><img src="brightstep.svg" width="36" alt="Magenta logo of a running figure with a star-shaped head">Brightstep</div>
+<header><div class="brand"><img src="brightstep.svg" width="36" alt="Magenta logo of a running figure with a star-shaped head"><span>Brightstep</span></div>
 <nav><a href="#features">Features</a><a href="#ai">AI in Brightstep</a><a href="#downloads">Downloads</a><a href="https://github.com/tamarin08/Brightstep">GitHub ↗</a></nav></header>
 <article>
 <div class="intro"><h1>Study at<br>your pace<em>.</em></h1>
@@ -216,4 +223,65 @@ async function selectDownload() {
   if (link) button.href = link.href;
 }
 selectDownload();
+
+// Play only in the free header space. No overlay, scroll lock or delayed controls.
+function welcome(){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ if(reduced.matches||location.hash||document.hidden||!Element.prototype.animate)return
+ try{if(sessionStorage.getItem('brightArrival'))return}catch{return}
+ const brand=$('.brand'),logo=brand.querySelector('img'),word=brand.querySelector('span')
+ const bounds=brand.getBoundingClientRect(),nav=$('header nav').getBoundingClientRect()
+ const right=nav.top<bounds.bottom?nav.left:$('header').getBoundingClientRect().right
+ const distance=Math.min(470,right-bounds.left-logo.offsetWidth-24)
+ if(distance<140)return
+ try{sessionStorage.setItem('brightArrival','1')}catch{}
+ const animations=[],marks=[],colors=['#d40074','#f26522','#8cbf26','#00aeef','#7b2e9e']
+ const hop=215,delay=100,span=distance/4
+ function play(el,frames,options){
+   const motion=el.animate(frames,{fill:'both',...options})
+   animations.push(motion)
+   return motion
+ }
+ function finish(){
+   document.documentElement.classList.remove('arriving')
+   for(const a of animations)a.cancel()
+   for(const mark of marks)mark.remove()
+   for(const event of events)window.removeEventListener(event,finish)
+   reduced.removeEventListener('change',finish)
+ }
+ const events=['pointerdown','keydown','wheel','resize','pagehide']
+ for(const event of events)window.addEventListener(event,finish,{passive:true})
+ reduced.addEventListener('change',finish)
+ document.documentElement.classList.add('arriving')
+ // The five brand colors are stepping stones. Each springs back after contact.
+ colors.forEach((color,i)=>{
+   const mark=document.createElement('i')
+   mark.className='landing'
+   mark.setAttribute('aria-hidden','true')
+   const width=Math.min(52,span*.58)
+   mark.style.cssText='background:'+color+';width:'+width+'px;left:'+(logo.offsetWidth/2+span*i-width/2)+'px'
+   brand.append(mark);marks.push(mark)
+   const contact=delay+(4-i)*hop
+   const start=(4-i)*40,duration=contact-start+240
+   play(mark,[
+     {opacity:0,transform:'scaleX(0)'},
+     {opacity:.76,transform:'scaleX(1)',offset:85/duration},
+     {opacity:1,transform:'scaleX(1)',offset:1-240/duration},
+     {opacity:1,transform:'translateY(3px) scaleX(1.16)',offset:1-200/duration},
+     {opacity:1,transform:'translateY(0) scaleX(.88)',offset:1-140/duration},
+     {opacity:0,transform:'translateY(-2px) scaleX(0)'}
+   ],{duration,delay:start})
+ })
+ const frames=[]
+ for(let j=0;j<=80;j++){
+   const t=j/20,u=t%1,lift=4*u*(1-u)
+   const x=distance-span*t,y=-lift*Math.min(19,span*.25)
+   frames.push({transform:'translate('+x+'px,'+y+'px) rotate('+(-12+lift*19)+'deg) scale('+(1.07-.13*lift)+','+(.84+.21*lift)+')',opacity:Math.min(1,j/4)})
+ }
+ play(logo,frames,{duration:hop*4,delay})
+ play(logo,[frames.at(-1),{transform:'translateY(-3px) rotate(5deg) scale(.96,1.06)'},{transform:'none'}],{duration:235,delay:delay+hop*4,fill:'forwards',easing:'ease-out'})
+ const reveal=play(word,[{opacity:0,transform:'translateX(-9px)'},{opacity:1,transform:'none'}],{duration:300,delay:delay+hop*4,easing:'cubic-bezier(.16,1,.3,1)'})
+ reveal.onfinish=finish
+}
+welcome()
 </script></body></html>
