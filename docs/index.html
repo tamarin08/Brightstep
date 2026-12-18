@@ -71,7 +71,7 @@ footer{font-size:14px}
 <article>
 <div class="intro"><h1>Study at<br>your pace<em>.</em></h1>
 <p>Turn readings, videos and assignments into a course you can follow offline. Open one activity at a time and pick up where you left off.</p>
-<a class="cta" id="primary" href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe">Download for Windows ↓</a>
+<a class="cta" id="primary" href="#downloads">Choose your download ↓</a>
 <small>Free · No account required · <a href="#downloads">All platforms</a></small></div>
 <figure>
 <a id="full" href="preview.png" aria-labelledby="enlarge shot"><span id="enlarge" hidden>Enlarge preview</span><img id="shot" src="preview.png" width="1120" height="790" alt="Chromatic light mode. Six brightly colored course tiles with progress bars on a white background."></a>
@@ -119,9 +119,9 @@ footer{font-size:14px}
 </div></div></section>
 <section id="downloads"><h2>Download Brightstep<em>.</em></h2>
 <div class="grid">
-<div><h3>Windows 10 &amp; 11</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe">x64 installer (.exe)</a><small>Unsigned · Requires .NET Framework 4.8</small></div>
-<div><h3>macOS</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-arm64.zip">Apple silicon</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-x64.zip">Intel</a><small>ZIP archives · Ad hoc signed, not notarized</small></div>
-<div><h3>Linux</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.deb">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.deb">ARM64 .deb</a><small>Portable archives · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.tar.gz">x64</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.tar.gz">ARM64</a></small></div>
+<div id="download-windows"><h3>Windows 10 &amp; 11</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Setup.exe" data-arch="x64">x64 installer (.exe)</a><small>Unsigned · Requires .NET Framework 4.8</small></div>
+<div id="download-macos"><h3>macOS</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-arm64.zip" data-arch="arm64">Apple silicon</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-macOS-x64.zip" data-arch="x64">Intel</a><small>ZIP archives · Ad hoc signed, not notarized</small></div>
+<div id="download-linux"><h3>Linux</h3><a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.deb" data-arch="x64">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.deb" data-arch="arm64">ARM64 .deb</a><small>Portable archives · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-x64.tar.gz">x64</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/Brightstep-Linux-arm64.tar.gz">ARM64</a></small></div>
 </div><p><small><a href="https://github.com/tamarin08/Brightstep/releases/latest">Latest version and release notes</a> · <a href="https://github.com/tamarin08/Brightstep/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a></small></p></section>
 <footer><a href="https://github.com/tamarin08/Brightstep/blob/main/LICENSE">Software · The Unlicense</a><a href="https://commons.wikimedia.org/wiki/File:Lake_mcdonald_in_glacier_national_park_Montana.jpg">Album photo by Jon Sullivan · Public domain</a><a href="CREDITS.txt">Aero artwork by 아사달 · CC BY 4.0</a></footer>
 </main>
@@ -176,8 +176,44 @@ for(const b of document.querySelectorAll('[data-mode],[data-theme]'))b.onclick=(
  try{localStorage.brightMode=$('[data-mode][aria-pressed=true]').dataset.mode}catch{}
 }
 try{if(localStorage.brightMode==='dark')$('[data-mode=dark]').click()}catch{}
-if(!/Windows/.test(navigator.userAgent)){
- $('#primary').href='#downloads'
- $('#primary').textContent='Choose your download ↓'
+async function selectDownload() {
+  const button = document.getElementById('primary');
+  const label = button.querySelector('[data-download-label]') || button;
+  const ua = navigator.userAgent || '';
+  const hints = navigator.userAgentData;
+  const platform = hints?.platform || navigator.platform || '';
+  if (hints?.mobile || /Android|iPhone|iPad|iPod|CrOS/i.test(ua) ||
+      (/Mac/i.test(platform) && navigator.maxTouchPoints > 1)) return;
+
+  let os = '';
+  if (/Win/i.test(platform) || /Windows/i.test(ua)) os = 'Windows';
+  else if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) os = 'macOS';
+  else if (/Linux/i.test(platform) || /Linux/i.test(ua)) os = 'Linux';
+  if (!os) return;
+
+  const options = document.getElementById('download-' + os.toLowerCase());
+  button.href = '#' + options.id;
+  label.textContent = 'Download for ' + os + ' ↓';
+
+  // Mac user agents often report Intel even on Apple Silicon.
+  // Use explicit architecture hints when available, otherwise offer both builds.
+  let arch = '';
+  if (hints?.getHighEntropyValues) {
+    try {
+      const info = await hints.getHighEntropyValues(['architecture', 'bitness']);
+      if (info.bitness === '64') {
+        if (info.architecture === 'arm') arch = 'arm64';
+        if (info.architecture === 'x86') arch = 'x64';
+      }
+    } catch {}
+  }
+  if (!arch && os === 'Linux') {
+    if (/aarch64|arm64/i.test(platform + ' ' + ua)) arch = 'arm64';
+    else if (/x86_64|amd64/i.test(platform + ' ' + ua)) arch = 'x64';
+  }
+  const link = options.querySelector('[data-arch="' + arch + '"]') ||
+    (os === 'Windows' && (!arch || arch === 'x64') ? options.querySelector('[data-arch="x64"]') : null);
+  if (link) button.href = link.href;
 }
+selectDownload();
 </script></body></html>
