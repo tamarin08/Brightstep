@@ -1,7 +1,7 @@
 [Setup]
 AppId=Brightstep
 AppName=Brightstep
-AppVersion=0.6.4
+AppVersion=0.6.5
 SetupIconFile=desktop\brightstep.ico
 AppPublisher=Brightstep
 AppPublisherURL=https://tamarin08.github.io/Brightstep/

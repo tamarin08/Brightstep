@@ -163,7 +163,7 @@ function updateClock(){
  if(ends&&!left){clearInterval(tick);ends=0;notifyStudy('Ten minutes complete. Take a break.');notice('Ten minutes complete. Take a break.')}
 }
 function tasks(){
- popup('Across courses',btn('Notifications','alerts')+field('Search activities, notes or work','query','')+
+ popup('Across courses',btn('Notifications','alerts')+btn('Updates & uninstall','maintenance')+field('Search activities, notes or work','query','')+
  '<nav><select aria-label="Time available" id="budget"><option value="1440">Any time</option><option value="5">5 min</option><option value="10">10 min</option><option value="20">20 min</option><option value="45">45 min</option></select><label><input id="single" checked> One per course</label><label><input type="checkbox" id="all" type="checkbox"> Include done</label>'+
  btn('Pick one','one','primary')+'</nav><div id="matches"></div><nav>'+btn('Back up library','backup')+btn('Restore backup','restore')+btn('Versions','versions')+btn('My week','week')+
  (removed?btn('Undo course removal','undoCourse'):'')+'</nav>')
@@ -548,6 +548,27 @@ if(key==='close')return modal.close()
  return notice('No other unfinished activities in this course.')}
  case 'tools':return notebook()
  case 'timer':clearInterval(tick);ends=ends?0:Date.now()+600000;if(ends)tick=setInterval(updateClock,500);return updateClock()
+ case 'maintenance':{
+ const details=await bright('maintenance')
+ return popup('Updates & uninstall','<h3>Brightstep '+esc(details.version)+'</h3><nav>'+btn('Check for updates','checkUpdate','primary')+btn('Release notes','releaseNotes')+btn('Update backups','updateBackups')+'</nav><p role="status" id="updateStatus">Check GitHub for a stable release. Your courses stay on this device.</p><h3>Remove Brightstep</h3><p>'+esc(details.instructions)+' Both choices keep local data. An archive adds a JSON copy of active and archived courses, progress, notes and PDFs. Restore it from Study → Restore backup. Settings, drafts and sign-ins stay local.</p><nav>'+btn('Uninstall with archive','archiveApp')+btn('Uninstall','uninstallApp')+'</nav>')
+ }
+ case 'releaseNotes':return bright('link','https://github.com/tamarin08/Brightstep/releases/latest')
+ case 'updateBackups':return bright('updateBackups')
+ case 'checkUpdate':{
+ const status=$('#updateStatus')
+ status.textContent='Checking GitHub…'
+ try{
+ const tag=await bright('checkUpdate')
+ status.innerHTML=tag?esc(tag)+' available. Brightstep will check the download and back up your library. '+btn('Download update','installUpdate:'+tag,'primary'):'No newer stable release available.'
+ }catch(e){status.textContent=e.message}
+ return}
+ case 'installUpdate':{
+ const status=$('#updateStatus')
+ status.textContent='Downloading and verifying…'
+ try{await bright('installUpdate',{rev,tag:n});status.textContent='Verified package saved in Downloads.'}
+ catch(e){status.textContent=e.message}
+ return}
+ case 'uninstallApp':case 'archiveApp':return bright('uninstallApp',{rev,backup:key==='archiveApp'})
  case 'backup':if(await bright('backup',db))modal.querySelector('footer').textContent='Backup saved.';return
  case 'version':case 'restore':{
  const data=key==='version'?await bright('version',versions[i]):await bright('restore')
@@ -649,6 +670,9 @@ ready.catch(e=>main.textContent=e.message)
 async function smokeTest(){
  await ready
  await act('brightness');look(0);if(!document.body.classList.contains('dark'))throw Error('Dark mode lost');await act('brightness');look(3);if(!document.body.classList.contains('light'))throw Error('Light mode lost');localStorage.removeItem('brightness');look(0)
+ await act('maintenance')
+ if(!modal.querySelector('[data-action=archiveApp]'))throw Error('Missing maintenance controls')
+ await act('close')
  await act('tutor')
  for(const m of ['Embed','API Key','Codex','Agents','Local']){
  await act('mode:'+m)

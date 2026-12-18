@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-latest, platform: darwin, arch: arm64}
+          - {os: macos-15, platform: darwin, arch: arm64}
           - {os: macos-15-intel, platform: darwin, arch: x64}
           - {os: ubuntu-24.04, platform: linux, arch: x64}
           - {os: ubuntu-24.04-arm, platform: linux, arch: arm64}
@@ -49,7 +49,7 @@ jobs:
             chmod 4755 ../deb/opt/brightstep/chrome-sandbox
             ln -s /opt/brightstep/Brightstep ../deb/usr/bin/brightstep
             printf '[Desktop Entry]\nName=Brightstep\nIcon=brightstep\nType=Application\nExec=/opt/brightstep/Brightstep\nCategories=Education;\n' > ../deb/usr/share/applications/brightstep.desktop
-            printf 'Package: brightstep\nVersion: 0.6.4\nMaintainer: Brightstep <brightstep@localhost>\nArchitecture: %s\nDescription: Offline self-study\nDepends: libgtk-3-0, libnss3, libasound2 | libasound2t64, libgbm1, libnotify4, libxss1\n' "$(dpkg --print-architecture)" > ../deb/DEBIAN/control
+            printf 'Package: brightstep\nVersion: 0.6.5\nMaintainer: Brightstep <brightstep@localhost>\nArchitecture: %s\nDescription: Offline self-study\nDepends: libgtk-3-0, libnss3, libasound2 | libasound2t64, libgbm1, libnotify4, libxss1\n' "$(dpkg --print-architecture)" > ../deb/DEBIAN/control
             dpkg-deb -Zgzip -z3 --root-owner-group --build ../deb ../../Brightstep-Linux-${{ matrix.arch }}.deb
             sudo dpkg --unpack ../../Brightstep-Linux-${{ matrix.arch }}.deb
             xvfb-run -a /opt/brightstep/Brightstep --smoke-test
@@ -85,8 +85,15 @@ jobs:
           if ($setup.ExitCode -or !(Test-Path "$dest\Brightstep.exe")) { throw "Install failed" }
           & "$dest\bright.exe" guide | ConvertFrom-Json | Out-Null
           if ($LASTEXITCODE) { throw "Guide failed" }
+          $data = Join-Path $env:LOCALAPPDATA "Brightstep"
+          New-Item -ItemType Directory -Force -Path $data | Out-Null
+          $marker = Join-Path $data "maintenance-test.txt"
+          Set-Content -Path $marker -Value "keep"
+          $upgrade = Start-Process .\Output\Brightstep-Setup.exe -ArgumentList "/VERYSILENT /NORESTART" -PassThru -Wait
+          if ($upgrade.ExitCode -or (Get-Content $marker) -ne "keep") { throw "Upgrade failed" }
           $remove = Start-Process "$dest\unins000.exe" -ArgumentList "/VERYSILENT /NORESTART" -PassThru -Wait
           if ($remove.ExitCode -or (Test-Path "$dest\Brightstep.exe")) { throw "Uninstall failed" }
+          if ((Get-Content $marker) -ne "keep") { throw "Data was removed" }
       - uses: actions/upload-artifact@v4
         with:
           name: Brightstep-Windows
@@ -107,4 +114,4 @@ jobs:
         run: |
           cd files
           sha256sum Brightstep-* > SHA256SUMS.txt
-          gh release view v0.6.4 --repo "$GITHUB_REPOSITORY" || gh release create v0.6.4 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.6.4" --notes "Tutor > Agents brings ChatGPT Dots, Claude Duet and Grok Bot together with separate drafts. Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."
+          gh release view v0.6.5 --repo "$GITHUB_REPOSITORY" || gh release create v0.6.5 * --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Brightstep 0.6.5" --notes "Adds update checks, archive before removal, weekly workload, syllabus checks, faster writing saves, Afterglow light mode fixes and Duet and Grok Bot support. Windows per-user installer (unsigned), macOS app archives (ad hoc signed, not notarized), Linux Debian packages and portable archives. Choose arm64 for Apple silicon or ARM Linux, x64 for Intel or AMD."

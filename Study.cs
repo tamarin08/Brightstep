@@ -64,6 +64,7 @@ partial class Brightstep {
  void Study(){
  Start("Across courses");
  var tools=Row(page);Btn(tools,"← Courses",LibraryView);
+ Btn(tools,"Updates & uninstall",Maintenance,"#EFEFF2",ink);
  Btn(tools,"Notifications",Alerts,"#EFEFF2",ink);Btn(tools,"Week",()=>Week(DateTime.Today),pink);Btn(tools,"Versions",VersionList,"#EFEFF2",ink);
  Btn(tools,"Back up library",()=>{var d=new SaveFileDialog{FileName="Brightstep-backup.json",Filter="JSON|*.json"};if(d.ShowDialog()==true){File.WriteAllText(d.FileName,Backup(db));Notice("Backup saved");}},"#EFEFF2",ink);
  Btn(tools,"Restore backup",()=>{var d=new OpenFileDialog{Filter="JSON|*.json"};if(d.ShowDialog()==true)RestoreLibrary(File.ReadAllText(d.FileName),true);},"#EFEFF2",ink);
