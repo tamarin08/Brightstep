@@ -1,0 +1,56 @@
+[
+  {
+    "id": "openai",
+    "label": "OpenAI",
+    "url": "https://api.openai.com/v1/chat/completions",
+    "model": "gpt-5-mini"
+  },
+  {
+    "id": "anthropic",
+    "label": "Claude (Anthropic)",
+    "url": "https://api.anthropic.com/v1/chat/completions",
+    "model": "claude-sonnet-5-5"
+  },
+  {
+    "id": "gemini",
+    "label": "Gemini",
+    "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "model": ""
+  },
+  {
+    "id": "perplexity",
+    "label": "Perplexity",
+    "url": "https://api.perplexity.ai/chat/completions",
+    "model": "sonar"
+  },
+  {
+    "id": "deepseek",
+    "label": "DeepSeek",
+    "url": "https://api.deepseek.com/chat/completions",
+    "model": ""
+  },
+  {
+    "id": "groq",
+    "label": "Groq",
+    "url": "https://api.groq.com/openai/v1/chat/completions",
+    "model": ""
+  },
+  {
+    "id": "mistral",
+    "label": "Mistral",
+    "url": "https://api.mistral.ai/v1/chat/completions",
+    "model": ""
+  },
+  {
+    "id": "openrouter",
+    "label": "OpenRouter",
+    "url": "https://openrouter.ai/api/v1/chat/completions",
+    "model": ""
+  },
+  {
+    "id": "custom",
+    "label": "Custom endpoint",
+    "url": "",
+    "model": ""
+  }
+]

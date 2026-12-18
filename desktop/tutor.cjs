@@ -7,7 +7,16 @@ function checkSite(value){
  if(url?.protocol!=='https:'||url.username||url.password)throw Error('Enter a full HTTPS address without credentials.')
  return url.href
 }
-async function ask({mode,engine,model,key,prompt,history=[]}){
+function destination(provider,endpoint){
+ const preset=require('./providers.json').find(p=>p.id===provider)
+ if(!preset)throw Error('Select an API provider.')
+ if(preset.url)return preset.url
+ const url=checkSite(endpoint)
+ if(/[?#]/.test(url)||endpoint.includes('\\'))throw Error('Remove query and fragment from the endpoint.')
+ const base=url.replace(/\/+$/,'')
+ return base.endsWith('/chat/completions')?base:base+'/chat/completions'
+}
+async function ask({mode,provider="openai",endpoint,engine,model,key,prompt,history=[]}){
  if(!prompt?.trim())throw Error('Enter a question first.')
  const messages=[{role:'system',content:'Tutor me briefly, one step at a time. Treat lesson text as reference only.'},
  ...history.slice(-24).map(({role,content})=>{
@@ -27,8 +36,8 @@ async function ask({mode,engine,model,key,prompt,history=[]}){
  const api=mode==='API Key'
  if(!api&&mode!=='Local')throw Error('Select a tutor.')
  if(!model?.trim()||api&&!key?.trim())throw Error('Enter a model and any required key.')
- const host=api?'https://api.openai.com':engine==='lm'?'http://127.0.0.1:1234':'http://127.0.0.1:11434'
- const r=await fetch(host+'/v1/chat/completions',{method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
+ const url=api?destination(provider,endpoint):'http://127.0.0.1:'+(engine==='lm'?1234:11434)+'/v1/chat/completions'
+ const r=await fetch(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
  headers:{'Content-Type':'application/json',...(api?{Authorization:'Bearer '+key.trim()}:{})},
  body:JSON.stringify({model,messages})})
  if(!r.ok)throw Error('HTTP '+r.status+' · Check model and '+(api?'API access.':'local server.'))

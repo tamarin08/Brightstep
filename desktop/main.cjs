@@ -46,7 +46,7 @@ async function wallpaper(cmd){
 }
 
  let chat
- const calls={wallpaper,fullscreen:on=>win.setFullScreen(!!on),ask:require('./tutor.cjs').ask,
+ const calls={providers:()=>require("./providers.json"),wallpaper,fullscreen:on=>win.setFullScreen(!!on),ask:require('./tutor.cjs').ask,
  notify:body=>{
  if(!Notification.isSupported())return false
  const n=new Notification({icon,title:'Brightstep',body})

@@ -32,3 +32,26 @@ test('embedded sites accept HTTPS without credentials',()=>{
  assert.equal(checkSite('https://example.org/chat'),'https://example.org/chat')
  for(const value of ['javascript:void(0)','file:///tmp','http://example.org','https://abc@example.org'])assert.throws(()=>checkSite(value))
 })
+
+test('presets pin destinations and custom URLs accept versioned bases or complete paths',async t=>{
+ const seen=[]
+ t.mock.method(global,'fetch',async(url,opt)=>{
+ seen.push(url)
+ assert.equal(opt.redirect,'error')
+ assert.equal(opt.headers.Authorization,'Bearer test-key')
+ assert.ok(!opt.body.includes('test-key'))
+ return {ok:true,json:async()=>({choices:[{message:{content:'ok'}}]})}
+ })
+ const send=(provider,endpoint)=>ask({mode:'API Key',provider,endpoint,key:'test-key',model:'demo',prompt:'why?'})
+ for(const {id,url} of require('./providers.json').filter(p=>p.url)){
+ await send(id,'https://ignored.example/')
+ assert.equal(seen.pop(),url)
+ }
+ for(const suffix of ['/','/chat/completions','/chat/completions/']){
+ await send('custom','https://service.example/v1'+suffix)
+ assert.equal(seen.pop(),'https://service.example/v1/chat/completions')
+ }
+ for(const bad of ['http://example.org','https://user@example.org','https://example.org/?key=x','https://example.org/#x','file:///tmp'])await assert.rejects(send('custom',bad))
+ await assert.rejects(send('unknown'))
+ assert.equal(seen.length,0)
+})

@@ -299,10 +299,10 @@ async function updateFile(f){
 }
 
 
-let tutorKey='',chatURL='',activeChat
+let providers,tutorKey='',chatURL='',activeChat
 const chats=new Map()
 function chooseChat(){
- const id=JSON.stringify([localStorage.tutor,localStorage.tutor==='Local'?localStorage.engine||'ollama':'',$('[name=model]')?.value.trim(),chatURL])
+ const id=JSON.stringify([localStorage.tutor,localStorage.tutor==='Local'?localStorage.engine||'ollama':localStorage.tutor==='API Key'?localStorage.apiProvider||'openai':'',$('[name=endpoint]')?.value.trim(),$('[name=model]')?.value.trim(),chatURL])
  if(!chats.has(id))chats.set(id,{turns:[],draft:'',pending:'',error:''})
  activeChat=chats.get(id)
  $('#question').value=activeChat.draft
@@ -323,24 +323,32 @@ function tutor(mode){
  if(!modes.includes(mode))mode='Local'
  localStorage.tutor=mode
  const web=mode==='Dot'||mode==='Embed',local=mode==='Local',api=mode==='API Key'
+ const preset=providers.find(p=>p.id===localStorage.apiProvider)||providers[0]
+ const modelPref=api?(preset.id==='openai'?'apiModel':preset.id+'Model'):localStorage.engine==='lm'?'lmModel':'ollamaModel'
  const lm=localStorage.engine==='lm'
  const urls=['https://chatgpt.com/','https://claude.ai/','https://gemini.google.com/']
  const custom=mode==='Embed'&&localStorage.site==='custom'
- chatURL=mode==='Dot'?'https://chatgpt.com/dots':custom?localStorage.customSite||'':web?urls[Number(localStorage.site)]||urls[0]:''
+ chatURL=mode==='Dot'?'https://chatgpt.com/dots':custom?localStorage.customSite||'':web?urls[Number(localStorage.site)]||'':''
  let html='<nav>'+modes.map(m=>btn(m,'mode:'+m,m===mode?'primary':'')).join('')+'</nav>'
  if(web)html+=mode==='Dot'?'<p>Choose your Dot, then paste your prompt.</p>':'<nav>'+urls.map((url,i)=>btn(new URL(url).host,'site:'+i,url===chatURL&&!custom?'primary':'')).join('')+btn('Custom site','site:custom',custom?'primary':'')+'</nav>'
  if(custom)html+=field('Website · Use a public HTTPS address without sign-in tokens','customSite',chatURL)
  if(!web)html+='<details '+(api&&!tutorKey||local&&lm&&!localStorage.lmModel?'open':'')+'><summary>Connection settings</summary>'
  if(local)html+='<p>Start your local server and enter the installed model ID.</p>'+btn('Ollama · 11434','engine:ollama',lm?'':'primary')+btn('LM Studio · 1234','engine:lm',lm?'primary':'')
- if(api)html+='<label>OpenAI key · cleared on close. API usage may cost money.<input type="password" id="secret" autocomplete="off"></label>'
- if(local||api)html+=field('Model','model',localStorage[api?'apiModel':lm?'lmModel':'ollamaModel']??(api?'gpt-5-mini':lm?'':'llama3.2'))
+ if(api){
+ html+='<label>API provider<select id="provider">'+providers.map(p=>'<option value="'+p.id+'" '+(p===preset?'selected':'')+'>'+esc(p.label)+'</option>').join('')+'</select></label>'
+ if(preset.id==='custom')html+=field('Trusted HTTPS base URL including version, or full /chat/completions URL','endpoint',localStorage.apiEndpoint||'')
+ html+='<label>'+esc(preset.label)+' key · Separate API billing. Use Embed for web chat.<input type="password" id="secret" autocomplete="off"></label>'
+ }
+ if(local||api)html+=field('Model ID','model',localStorage[modelPref]??(api?preset.model:lm?'':'llama3.2'))
  if(mode==='Codex')html+='<p>Uses your signed-in Codex CLI in read-only mode. Run codex login first.</p>'
  if(!web)html+='</details><small>Clears on close · Last 12 exchanges included</small><div id="reply" role="log" aria-live="polite" tabindex="0"></div>'
  popup('Tutor',html+'<textarea rows="2" aria-label="Message" placeholder="'+(web?'Draft a prompt to copy':'Message · Shift + Enter for a new line')+'" id="question"></textarea><nav>'+
  (web?btn('Open embedded chat','chat','primary')+btn('Open externally','externalChat'):btn('Send','ask','primary'))+
  (c()?btn('Add activity','context'):'')+btn('Copy prompt','copyQuestion')+(web?'':btn('New chat','newChat'))+'</nav>')
  if(api){$('#secret').value=tutorKey;$('#secret').oninput=e=>tutorKey=e.target.value}
- if(local||api)$('[name=model]').oninput=e=>{localStorage[api?'apiModel':lm?'lmModel':'ollamaModel']=e.target.value;chooseChat()}
+ if(api)$('#provider').onchange=e=>{tutorKey='';localStorage.apiProvider=e.target.value;tutor(mode)}
+ if($('[name=endpoint]'))$('[name=endpoint]').oninput=()=>{tutorKey=$('#secret').value='';chooseChat()}
+ if(local||api)$('[name=model]').oninput=e=>{localStorage[modelPref]=e.target.value;chooseChat()}
  chooseChat()
  $('#question').oninput=e=>activeChat.draft=e.target.value
  $('#question').onkeydown=e=>{
@@ -385,6 +393,7 @@ async function act(id){
  const url=await bright('checkSite',field.value)
  localStorage.customSite=chatURL=url
  }
+ if(!chatURL)throw Error('Choose a chat website first.')
  return bright(key==='chat'?'chat':'link',chatURL)
  }
  if(key==='newChat'){
@@ -396,7 +405,9 @@ async function act(id){
  if(thread.pending||!prompt)return
  thread.pending=prompt;thread.error=thread.draft=$('#question').value='';drawChat();$('#question').focus()
  try{
- const response=await bright('ask',{mode,engine:localStorage.engine,model:$('[name=model]')?.value,key:mode==='API Key'?tutorKey:'',prompt,history:thread.turns.slice(-24)})
+ const endpoint=$('[name=endpoint]')?.value.trim()
+ const response=await bright('ask',{mode,endpoint,provider:$('#provider')?.value,engine:localStorage.engine,model:$('[name=model]')?.value,key:mode==='API Key'?tutorKey:'',prompt,history:thread.turns.slice(-24)})
+ if(endpoint)localStorage.apiEndpoint=endpoint
  if(!response?.trim())throw Error('No reply. Try again.')
  thread.turns.push({role:'user',content:prompt},{role:'assistant',content:response})
  }catch(e){
@@ -549,6 +560,7 @@ document.onkeydown=e=>{if(preview!==null){if(e.key==='Escape')endLook();return}i
 const ready=(async()=>{
  theme(themes.indexOf(localStorage.theme))
  if(localStorage.theme==='album')await photo('restore').catch(e=>{theme(0);error(e)});info=await bright('init')
+ providers=await bright('providers')
  ;({db,rev}=await bright('load'));db.courses.length?home():library()
  setInterval(async()=>{if(issue||modal.open||view==='focus')return;const before=rev,state=await bright('load');if(!modal.open&&view!=='focus'&&before===rev&&rev!==state.rev){db=state.db;rev=state.rev;view==='library'?library():home()}},2500)
 })()
@@ -564,6 +576,13 @@ async function smokeTest(){
  activeChat.turns.push({role:'assistant',content:'<test>'})
  await act('mode:Codex');if(activeChat.turns.length)throw Error('Thread leak')
  await act('mode:Local');if($('#reply .turn div').textContent!=='<test>')throw Error('Missing thread')
+ await act('mode:API Key')
+ activeChat.turns.push({role:'user',content:'private'})
+ tutorKey='test'
+ $('#provider').value='custom';$('#provider').dispatchEvent(new Event('change'))
+ if(tutorKey||activeChat.turns.length||!$('[name=endpoint]'))throw Error('Provider isolation failed')
+ tutorKey='test';$('[name=endpoint]').dispatchEvent(new Event('input'))
+ if(tutorKey)throw Error('Endpoint retained key')
  await act('mode:Embed');await act('site:custom')
  if(!$('[name=customSite]'))throw Error('No custom site field')
  await act('close');await act('alerts');await act('close')

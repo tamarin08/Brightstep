@@ -58,6 +58,16 @@ partial class Brightstep {
  if(!Uri.TryCreate(input.Trim(),UriKind.Absolute,out uri)||uri.Scheme!="https"||uri.UserInfo!=""||uri.Host=="")
  throw new Exception("Enter a full HTTPS address without credentials.");
  return uri.AbsoluteUri;}
+ sealed class ApiProvider {
+ public string id {get;set;} public string label {get;set;}
+ public string url {get;set;} public string model {get;set;}
+ }
+ static string CustomEndpoint(string value){
+ Uri u;
+ if(!Uri.TryCreate(value.Trim(),UriKind.Absolute,out u)||u.Scheme!="https"||u.Host==""||u.UserInfo!=""||u.Query!=""||u.Fragment!=""||value.Contains("\\"))
+ throw new Exception("Use an HTTPS endpoint without credentials, query or fragment.");
+ var baseUrl=u.AbsoluteUri.TrimEnd('/');
+ return baseUrl.EndsWith("/chat/completions",StringComparison.Ordinal)?baseUrl:baseUrl+"/chat/completions";}
  Window tutorWindow;
  void Tutor(){
  if(tutorWindow!=null){tutorWindow.WindowState=WindowState.Normal;tutorWindow.Activate();return;}
@@ -112,7 +122,11 @@ partial class Brightstep {
  web.PermissionRequested+=(a,b)=>b.State=Microsoft.Web.WebView2.Core.CoreWebView2PermissionState.Deny;};
  string[] names={"Embed","API Key","Codex","Dot","Local"};
  string[] urls={"https://chatgpt.com/","https://claude.ai/","https://gemini.google.com/","https://chatgpt.com/dots"};
- int site=0;
+ ApiProvider[] providers;
+ using(var reader=new StreamReader(typeof(Brightstep).Assembly.GetManifestResourceStream("providers.json")))
+ providers=new JavaScriptSerializer().Deserialize<ApiProvider[]>(reader.ReadToEnd());
+ int site;
+ if(!int.TryParse(Pref("embed-site"),out site)||site<0||site>4||site==3)site=-1;
  Action<string> display=null;
  display=mode=>{
  current=null;send=null;sendButton=null;question.Clear();modes.Children.Clear();options.Children.Clear();actions.Children.Clear();result.Children.Clear();
@@ -121,10 +135,11 @@ partial class Brightstep {
  if(db.courses.Count>0&&db.step>=0&&db.step<course.lessons.Count)Btn(actions,"Add activity",()=>question.Text+="\n"+course.title+" / "+lesson.title+"\n"+lesson.instructions+"\n"+lesson.rubric,"#EFEFF2",ink,14);
  Btn(actions,"Copy prompt",()=>Clipboard.SetText(question.Text),"#EFEFF2",ink,14);
  if(mode=="Dot"||mode=="Embed"){
- string url=mode=="Dot"?urls[3]:site==4?Pref("custom-site"):urls[site];var links=Row(options,0);
+ string url=mode=="Dot"?urls[3]:site==4?Pref("custom-site"):site<0?"":urls[site];var links=Row(options,0);
  if(mode=="Embed"){
- foreach(int i in new[]{0,1,2})Btn(links,new Uri(urls[i]).Host,()=>{site=i;display(mode);},i==site?ink:"#EFEFF2",i==site?"White":ink,13);
- Btn(links,"Custom site",()=>{site=4;display(mode);},site==4?ink:"#EFEFF2",site==4?"White":ink,13);
+ foreach(int i in new[]{0,1,2})Btn(links,new Uri(urls[i]).Host,()=>{site=i;Pref("embed-site",i.ToString());display(mode);},i==site?ink:"#EFEFF2",i==site?"White":ink,13);
+ Btn(links,"Custom site",()=>{site=4;Pref("embed-site","4");display(mode);},site==4?ink:"#EFEFF2",site==4?"White":ink,13);
+ if(site<0){Label(options,"Choose a website to open. Paste your prompt when ready.",15,ink,4);select("web:");return;}
  if(site==4){
  var address=Field(options,"Website   ·   Use a public HTTPS address without sign-in tokens",url);
  Btn(links,"Go",()=>{Pref("custom-site",ChatSite(address.Text));display(mode);},pink,"White",13);
@@ -139,14 +154,21 @@ partial class Brightstep {
  bool local=mode=="Local",cli=mode=="Codex";
  var settings=new StackPanel();var config=new Expander{Header="Connection settings",Foreground=Paint(ink),Content=settings,IsExpanded=mode=="API Key"&&key.Password.Length==0||local&&Pref("engine")=="1"&&Pref("local-model-1")==""};options.Children.Add(config);
  if(cli)Label(settings,"Uses your signed-in Codex CLI in read-only mode. Run codex login first.",15,ink,4);
- if(mode=="API Key"){Label(settings,"OpenAI API key   ·   Cleared on close. API usage may cost money.",15,ink,2);settings.Children.Add(key);}
+ var api=providers.FirstOrDefault(p=>p.id==Pref("api-provider"))??providers[0];
+ TextBox endpoint=null;
+ if(mode=="API Key"){
+ var provider=Pick(settings,providers.Select(p=>p.label),Array.IndexOf(providers,api));
+ provider.SelectionChanged+=(o,e)=>{if(provider.SelectedIndex<0)return;key.Clear();Pref("api-provider",providers[provider.SelectedIndex].id);display(mode);};
+ if(api.id=="custom")endpoint=Field(settings,"Trusted HTTPS base URL including version, or full /chat/completions URL",Pref("api-endpoint"));
+ Label(settings,api.label+" key   ·   Separate API billing. Use Embed for web chat.",15,ink,2);settings.Children.Add(key);}
  var engine=local?Pick(settings,new[]{"Ollama   ·   11434","LM Studio   ·   1234"},Pref("engine")=="1"?1:0):null;
 
  if(local)engine.SelectionChanged+=(o,e)=>{Pref("engine",engine.SelectedIndex.ToString());display(mode);};
- string modelKey=local?"local-model-"+engine.SelectedIndex:"api-model";
- var model=cli?null:Field(settings,local?"Start the local server and enter the installed model ID":"Model",Pref(modelKey)!=""?Pref(modelKey):local?(engine.SelectedIndex==0?"llama3.2":""):"gpt-5-mini");
+ string modelKey=local?"local-model-"+engine.SelectedIndex:api.id=="openai"?"api-model":api.id+"-model";
+ var model=cli?null:Field(settings,local?"Start the local server and enter the installed model ID":"Model",Pref(modelKey)!=""?Pref(modelKey):local?(engine.SelectedIndex==0?"llama3.2":""):api.model);
  Action choose=()=>{
- select(mode+"/"+modelKey+"/"+(cli?"":model.Text.Trim()));draw();};
+ select(new JavaScriptSerializer().Serialize(new[]{mode,modelKey,endpoint==null?"":endpoint.Text.Trim(),cli?"":model.Text.Trim()}));draw();};
+ if(endpoint!=null)endpoint.TextChanged+=(o,e)=>{key.Clear();choose();};
  if(model!=null)model.TextChanged+=(o,e)=>choose();
  send=async ()=>{
  var session=current;
@@ -164,7 +186,9 @@ partial class Brightstep {
  reply=await Task.Run(()=>AskCodex(input));}
  else{
  Pref(modelKey,model.Text.Trim());
- reply=await AskModel(local?(engine.SelectedIndex==0?11434:1234):0,model.Text.Trim(),local?"":key.Password.Trim(),context);}
+ string destination=endpoint==null?api.url:CustomEndpoint(endpoint.Text);
+ if(endpoint!=null)Pref("api-endpoint",endpoint.Text.Trim());
+ reply=await AskModel(local?(engine.SelectedIndex==0?11434:1234):0,model.Text.Trim(),local?"":key.Password.Trim(),context,destination);}
  if(String.IsNullOrWhiteSpace(reply))throw new Exception("No text returned. Try again.");
  session.turns.Add(new ChatTurn("user",prompt));session.turns.Add(new ChatTurn("assistant",reply));
  }catch(Exception ex){session.error=ex.Message;session.draft=prompt+(session.draft==""?"":"\n"+session.draft);}
@@ -181,12 +205,12 @@ partial class Brightstep {
  choose();
  };
  string last=Pref("tutor-mode");display(names.Contains(last)?last:"Local");win.Show();}
- static async Task<string> AskModel(int port,string model,string key,ChatTurn[] messages){
+ static async Task<string> AskModel(int port,string model,string key,ChatTurn[] messages,string destination){
  var json=new JavaScriptSerializer();
  using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseProxy=port==0})){
  http.Timeout=TimeSpan.FromMinutes(2);
  if(port==0)http.DefaultRequestHeaders.Authorization=new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer",key);
- var url=(port==0?"https://api.openai.com":"http://127.0.0.1:"+port)+"/v1/chat/completions";
+ var url=port==0?destination:"http://127.0.0.1:"+port+"/v1/chat/completions";
  var body=json.Serialize(new{model=model,messages=messages});
  using(var response=await http.PostAsync(url,new StringContent(body,Encoding.UTF8,"application/json"))){
  if(!response.IsSuccessStatusCode)throw new Exception("HTTP "+(int)response.StatusCode+" · Check your model and "+(port==0?"API access.":"local server."));
