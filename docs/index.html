@@ -48,16 +48,30 @@ h3{font-size:20px;margin:0;letter-spacing:-.025em}
 #downloads h3{margin-bottom:8px}
 footer{font-size:14px}
 :focus-visible{outline:3px solid #00aeef;outline-offset:3px}
-@media(max-width:880px){article,.grid{grid-template-columns:1fr;gap:30px}article{padding:24px 0 38px}h1{font-size:clamp(51px,10vw,78px)}.intro p{max-width:55ch}header,nav{font-size:14px;gap:12px}header{padding:18px 0}.brand{font-size:21px}.brand img{width:30px}.grid{gap:20px}.themes button{padding:8px}.grid p{max-width:60ch}}
+#ai>p{margin:-12px 0 28px;font-size:18px}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:5%}
+.paths h3{font-size:clamp(22px,2vw,29px);letter-spacing:-.04em;border-top:4px solid #00aeef;padding:16px 0 4px}
+.paths>div+div h3{border-color:#8cbf26}
+.paths nav{font-size:15px;gap:8px 18px;margin:18px 0}
+.paths nav a{text-decoration:underline}
+.prompt{padding:18px 20px;background:var(--wash);border-left:3px solid var(--accent)}
+.prompt p{margin:0 0 14px;font-size:15px;color:var(--ink)}
+.prompt button{padding:8px 15px;font-size:14px}
+.paths details{border-top:1px solid var(--line)}
+.paths summary{cursor:pointer;padding:12px 0;font-weight:650}
+.paths summary::marker{color:var(--accent)}
+.paths details p{margin:0 0 16px}
+.paths summary:hover{color:var(--accent)}
+@media(max-width:880px){.paths{grid-template-columns:1fr;gap:30px}article,.grid{grid-template-columns:1fr;gap:30px}article{padding:24px 0 38px}h1{font-size:clamp(51px,10vw,78px)}.intro p{max-width:55ch}header,nav{font-size:14px;gap:12px}header{padding:18px 0}.brand{font-size:21px}.brand img{width:30px}.grid{gap:20px}.themes button{padding:8px}.grid p{max-width:60ch}}
 </style>
 </head>
 <body><main>
 <header><div class="brand"><img src="brightstep.svg" width="36" alt="">Brightstep</div>
-<nav><a href="#features">Features</a><a href="#downloads">Downloads</a><a href="https://github.com/tamarin08/Brightstep">GitHub ↗</a></nav></header>
+<nav><a href="#features">Features</a><a href="#ai">AI in Brightstep</a><a href="#downloads">Downloads</a><a href="https://github.com/tamarin08/Brightstep">GitHub ↗</a></nav></header>
 <article>
 <div class="intro"><h1>Study at<br>your pace<em>.</em></h1>
 <p>Turn readings, videos and assignments into a course you can follow offline. Open one activity at a time and pick up where you left off.</p>
-<a class="cta" id="primary" href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Setup.exe">Download for Windows ↓</a>
+<a class="cta" id="primary" href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-Setup.exe">Download for Windows ↓</a>
 <small>Free · No account required · <a href="#downloads">All platforms</a></small></div>
 <figure>
 <a id="full" href="preview.png" aria-label="Enlarge the current screenshot"><img id="shot" src="preview.png" width="1120" height="790" alt="Brightstep course library on Windows in Chromatic light mode"></a>
@@ -76,20 +90,45 @@ footer{font-size:14px}
 <div><h3>Build your course</h3><p>Paste an outline into Course studio. Add named links, PDFs and a short self-check to each activity. Keep up to six courses active and archive the rest.</p></div>
 <div><h3>Plan a week</h3><p>Choose a day for each task, or leave it unscheduled. Optional reminders work while Brightstep is open or minimized.</p></div>
 <div><h3>Focus on one thing</h3><p>Press F11 for focused fullscreen. Start a ten-minute timer, break work into steps and save a note for next time.</p></div>
-<div><h3>See your progress</h3><p>Check off readings and track optional scores alongside completion. Update a course without losing your work on matching activities.</p></div>
-<div><h3>Share the syllabus</h3><p>Export a reusable course or a standalone HTML syllabus. Choose whether to include PDFs. Shared copies leave out your notes and grades.</p><a href="https://github.com/tamarin08/Brightstep/blob/main/AGENTS.md">Course authoring guide ↗</a></div>
-<div><h3>Ask a tutor</h3><p>Use Ollama or LM Studio with a downloaded model for offline chat. Online options include embedded chat sites, ChatGPT Dots, Codex and an OpenAI API key. Provider charges may apply.</p></div>
+<div><h3>See your progress</h3><p>Check off readings and track optional scores alongside completion. Keep your answers and notes with each activity.</p></div>
+<div><h3>Share the syllabus</h3><p>Export a reusable course or a standalone HTML syllabus. Choose whether to include PDFs. Shared copies leave out your notes and grades.</p></div>
+<div><h3>Revise a course</h3><p>Preview changes before importing a revision. Matching activities keep your notes, scores and completed work.</p></div>
 </div></section>
-<section id="downloads"><h2>Download Brightstep <em>0.6.2</em></h2>
+<section id="ai" aria-labelledby="ai-heading">
+<h2 id="ai-heading">AI in Brightstep<em>.</em></h2>
+<p>Bring an agent to plan your course, ask a tutor for a hint, or study entirely offline. No AI subscription is required.</p>
+<div class="paths">
+<div>
+<h3>Build with an agent</h3>
+<p>Give your assistant the course guide and ask for a <strong>.brightstep</strong> file. Open it in Brightstep to review and import the course.</p>
+<p>With your permission, an agent that can run local commands can also use Brightstep’s CLI to check your progress, reschedule assignments and preview revisions. Start with <code>bright.exe guide</code> on Windows.</p>
+<nav aria-label="Agent resources"><a href="https://github.com/tamarin08/Brightstep/blob/main/AGENTS.md">Course guide ↗</a><a href="https://github.com/tamarin08/Brightstep/blob/main/example.json">Example course ↗</a><a href="https://github.com/tamarin08/Brightstep/blob/main/course.schema.json">JSON schema ↗</a></nav>
+<div class="prompt"><p id="sample">Ask me about my goal, deadline and daily study time. Use the Brightstep course guide to turn a free curriculum into a .brightstep file. Include verified lesson links, short activities and an offline self-check. Show me the plan before changing anything.</p>
+<button class="cta" id="copy" type="button">Copy prompt + guide link</button> <span role="status" id="copied"></span></div>
+</div>
+<div>
+<h3>The kitchen sink tutor</h3>
+<p>Stuck on a problem? Choose <strong>Add activity</strong> to put the instructions and grading criteria in your draft. Edit what you share, then ask for one hint at a time.</p>
+<details open><summary>Embed · Use a chat website</summary><p>Choose Claude, Gemini, ChatGPT or a custom HTTPS site. Copy your draft and paste it into the chat. Open it in your browser if sign-in fails. On Windows, embedded chat uses Edge WebView2.</p></details>
+<details><summary>API Key · Chat inside Brightstep</summary><p>Choose Claude, Gemini, Perplexity, DeepSeek, Groq, Mistral, OpenRouter or OpenAI. Enter your provider’s model ID and key. API billing is separate from web subscriptions.</p><p>For another provider, choose Custom endpoint. Enter a trusted HTTPS base URL including its version, or the full <code>/chat/completions</code> URL. It must accept bearer keys and Chat Completions requests. Switching providers or closing the tutor clears the key.</p></details>
+<details><summary>Local · Study offline</summary><p>Start Ollama or LM Studio with a downloaded model. Choose Local and enter the model ID. Tutor messages go to the server on your computer.</p></details>
+<details><summary>Codex and Dot · Use an existing setup</summary><p>Codex runs your signed-in CLI in a read-only session. For ChatGPT Dots, choose Dot, open your assistant and paste your draft.</p></details>
+</div></div></section>
+<section id="downloads"><h2>Download Brightstep <em>0.6.3</em></h2>
 <div class="grid">
-<div><h3>Windows 10 &amp; 11</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Setup.exe">x64 installer (.exe)</a><small>Unsigned · Requires .NET Framework 4.8<br>Embedded chat uses Edge WebView2.</small></div>
-<div><h3>macOS</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-macOS-arm64.zip">Apple silicon</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-macOS-x64.zip">Intel</a><small>ZIP archives · Ad hoc signed, not notarized</small></div>
-<div><h3>Linux</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-x64.deb">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-arm64.deb">ARM64 .deb</a><small>Portable archives · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-x64.tar.gz">x64</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/Brightstep-Linux-arm64.tar.gz">ARM64</a></small></div>
-</div><p><small><a href="https://github.com/tamarin08/Brightstep/releases/tag/v0.6.2">Release notes</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.2/SHA256SUMS.txt">SHA-256 checksums</a></small></p></section>
+<div><h3>Windows 10 &amp; 11</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-Setup.exe">x64 installer (.exe)</a><small>Unsigned · Requires .NET Framework 4.8</small></div>
+<div><h3>macOS</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-macOS-arm64.zip">Apple silicon</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-macOS-x64.zip">Intel</a><small>ZIP archives · Ad hoc signed, not notarized</small></div>
+<div><h3>Linux</h3><a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-Linux-x64.deb">x64 .deb</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-Linux-arm64.deb">ARM64 .deb</a><small>Portable archives · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-Linux-x64.tar.gz">x64</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/Brightstep-Linux-arm64.tar.gz">ARM64</a></small></div>
+</div><p><small><a href="https://github.com/tamarin08/Brightstep/releases/tag/v0.6.3">Release notes</a> · <a href="https://github.com/tamarin08/Brightstep/releases/download/v0.6.3/SHA256SUMS.txt">SHA-256 checksums</a></small></p></section>
 <footer><a href="https://github.com/tamarin08/Brightstep/blob/main/LICENSE">The Unlicense</a><a href="https://commons.wikimedia.org/wiki/File:Lake_mcdonald_in_glacier_national_park_Montana.jpg">Album by Jon Sullivan</a><a href="CREDITS.txt">Aero by 아사달 · CC BY 4.0</a></footer>
 </main>
 <script>
 const $=selector=>document.querySelector(selector)
+$('#copy').onclick=async()=>{
+ const prompt=$('#sample').textContent+'\n'+$('.paths nav a').href
+ try{await navigator.clipboard.writeText(prompt);$('#copied').textContent='Copied.'}
+ catch{const range=document.createRange();range.selectNodeContents($('#sample'));const selection=getSelection();selection.removeAllRanges();selection.addRange(range);$('#copied').textContent='Copy the selected text and attach the course guide.'}
+}
 function update(){
  const theme=$('[data-theme][aria-pressed=true]')
  const dark=$('[data-mode=dark]').getAttribute('aria-pressed')==='true'
@@ -98,7 +137,7 @@ function update(){
  $('#shot').alt='Brightstep course library on Windows in '+theme.textContent+(dark?' dark':' light')+' mode'
  $('#caption').textContent=theme.textContent+' · Windows preview'
 }
-for(const b of document.querySelectorAll('button'))b.onclick=()=>{
+for(const b of document.querySelectorAll('[data-mode],[data-theme]'))b.onclick=()=>{
  for(const item of b.parentElement.children)item.setAttribute('aria-pressed',item===b)
  update()
  try{localStorage.brightMode=$('[data-mode][aria-pressed=true]').dataset.mode}catch{}
