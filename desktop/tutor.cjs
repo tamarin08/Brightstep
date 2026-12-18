@@ -43,5 +43,11 @@ async function ask({mode,provider="openai",endpoint,engine,model,key,prompt,hist
  if(!r.ok)throw Error('HTTP '+r.status+' · Check model and '+(api?'API access.':'local server.'))
  return (await r.json()).choices[0].message.content||'No text returned.'
 }
-module.exports={ask,checkSite}
+function grokDraft(text){
+ const draft=text.trim().replace(/\r\n?|\n/g,' ')
+ if(!draft)throw Error('Write a prompt first.')
+ if(draft.length>1000)throw Error('Use Copy prompt for drafts over 1,000 characters.')
+ return 'grokbot://app/v1/prompt?text='+encodeURIComponent(draft)
+}
+module.exports={ask,checkSite,grokDraft}
 

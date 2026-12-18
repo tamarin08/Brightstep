@@ -55,3 +55,15 @@ test('presets pin destinations and custom URLs accept versioned bases or complet
  await assert.rejects(send('unknown'))
  assert.equal(seen.length,0)
 })
+
+test('Grok deep links only populate the primary Bot draft',()=>{
+ const {grokDraft}=require('./tutor.cjs')
+ const url=new URL(grokDraft('a &id=other\r\n#? + π'))
+ assert.equal(url.protocol,'grokbot:')
+ assert.equal(url.host,'app')
+ assert.equal(url.pathname,'/v1/prompt')
+ assert.deepEqual([...url.searchParams],[['text','a &id=other #? + π']])
+ assert.throws(()=>grokDraft(' '))
+ assert.doesNotThrow(()=>grokDraft('a'.repeat(1000)))
+ assert.throws(()=>grokDraft('a'.repeat(1001)))
+})

@@ -52,6 +52,7 @@ async function wallpaper(cmd){
  const n=new Notification({icon,title:'Brightstep',body})
  n.on('click',()=>{win.show();win.focus()});n.show();return true},
  checkSite:require('./tutor.cjs').checkSite,
+ grokDraft:text=>shell.openExternal(require('./tutor.cjs').grokDraft(text)).catch(()=>{throw Error("Couldn't open Grok Bot. Install the app or use Copy prompt.")}),
  chat:url=>{
  url=require('./tutor.cjs').checkSite(url)
  if(!chat||chat.isDestroyed()){

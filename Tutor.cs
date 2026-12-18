@@ -68,6 +68,11 @@ partial class Brightstep {
  throw new Exception("Use an HTTPS endpoint without credentials, query or fragment.");
  var baseUrl=u.AbsoluteUri.TrimEnd('/');
  return baseUrl.EndsWith("/chat/completions",StringComparison.Ordinal)?baseUrl:baseUrl+"/chat/completions";}
+ static string GrokDraft(string text){
+ var draft=text.Trim().Replace("\r\n"," ").Replace('\r',' ').Replace('\n',' ');
+ if(draft.Length==0)throw new Exception("Write a prompt first.");
+ if(draft.Length>1000)throw new Exception("Use Copy prompt for drafts over 1,000 characters.");
+ return "grokbot://app/v1/prompt?text="+Uri.EscapeDataString(draft);}
  Window tutorWindow;
  void Tutor(){
  if(tutorWindow!=null){tutorWindow.WindowState=WindowState.Normal;tutorWindow.Activate();return;}
@@ -120,8 +125,10 @@ partial class Brightstep {
  web.NavigationStarting+=(a,b)=>{if(!b.Uri.StartsWith("https://",StringComparison.OrdinalIgnoreCase))b.Cancel=true;};
  web.NewWindowRequested+=(a,b)=>{b.Handled=true;if(b.Uri.StartsWith("https://",StringComparison.OrdinalIgnoreCase))web.Navigate(b.Uri);};
  web.PermissionRequested+=(a,b)=>b.State=Microsoft.Web.WebView2.Core.CoreWebView2PermissionState.Deny;};
- string[] names={"Embed","API Key","Codex","Dot","Local"};
- string[] urls={"https://chatgpt.com/","https://claude.ai/","https://gemini.google.com/","https://chatgpt.com/dots"};
+ string[] names={"Embed","API Key","Codex","Agents","Local"};
+ string[] agents={"ChatGPT Dots","Claude Duet","Grok Bot"};
+ int agent=Math.Max(0,Array.IndexOf(agents,Pref("agent")));
+ string[] urls={"https://chatgpt.com/","https://claude.ai/","https://gemini.google.com/","https://chatgpt.com/dots","https://claude.ai/duet",""};
  ApiProvider[] providers;
  using(var reader=new StreamReader(typeof(Brightstep).Assembly.GetManifestResourceStream("providers.json")))
  providers=new JavaScriptSerializer().Deserialize<ApiProvider[]>(reader.ReadToEnd());
@@ -134,8 +141,8 @@ partial class Brightstep {
  foreach(var name in names)Btn(modes,name,()=>display(name),mode==name?pink:"#EFEFF2",mode==name?"White":ink,14);
  if(db.courses.Count>0&&db.step>=0&&db.step<course.lessons.Count)Btn(actions,"Add activity",()=>question.Text+="\n"+course.title+" / "+lesson.title+"\n"+lesson.instructions+"\n"+lesson.rubric,"#EFEFF2",ink,14);
  Btn(actions,"Copy prompt",()=>Clipboard.SetText(question.Text),"#EFEFF2",ink,14);
- if(mode=="Dot"||mode=="Embed"){
- string url=mode=="Dot"?urls[3]:site==4?Pref("custom-site"):site<0?"":urls[site];var links=Row(options,0);
+ if(mode=="Agents"||mode=="Embed"){
+ string url=mode=="Agents"?urls[3+agent]:site==4?Pref("custom-site"):site<0?"":urls[site];var links=Row(options,0);
  if(mode=="Embed"){
  foreach(int i in new[]{0,1,2})Btn(links,new Uri(urls[i]).Host,()=>{site=i;Pref("embed-site",i.ToString());display(mode);},i==site?ink:"#EFEFF2",i==site?"White":ink,13);
  Btn(links,"Custom site",()=>{site=4;Pref("embed-site","4");display(mode);},site==4?ink:"#EFEFF2",site==4?"White":ink,13);
@@ -145,7 +152,18 @@ partial class Brightstep {
  Btn(links,"Go",()=>{Pref("custom-site",ChatSite(address.Text));display(mode);},pink,"White",13);
  if(url==""){select("custom-draft");address.Focus();return;}
  url=ChatSite(url);}
- }else Label(options,"Choose your Dot, then paste your copied prompt.",15,ink,2);
+ }else{
+ foreach(int i in new[]{0,1,2})Btn(links,agents[i],()=>{agent=i;Pref("agent",agents[i]);display(mode);},i==agent?ink:"#EFEFF2",i==agent?"White":ink,13);
+ if(agent==2){
+ select("agent:grok");
+ Label(options,"Install Grok Bot, sign in and set a primary Bot. Open a draft in an empty message box, then review and send. For more than 1,000 characters, copy and paste instead.",15,ink,4);
+ Btn(actions,"Open Grok draft",()=>{
+ string link=GrokDraft(question.Text);
+ try{Process.Start(new ProcessStartInfo(link){UseShellExecute=true});}
+ catch{MessageBox.Show("Couldn't open Grok Bot. Install the app or use Copy prompt.");}},pink,"White",14);
+ return;}
+ Label(options,"Copy your prompt, then paste it into "+agents[agent]+".",15,ink,2);}
+
  select("web:"+url);
  Btn(actions,"Open externally",()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true}),pink,"White",14);
  result.Children.Add(browser);
@@ -204,7 +222,7 @@ partial class Brightstep {
  Label(options,"Clears on close   ·   Last 12 exchanges included",13,Muted,6);
  choose();
  };
- string last=Pref("tutor-mode");display(names.Contains(last)?last:"Local");win.Show();}
+ string last=Pref("tutor-mode");display(last=="Dot"?"Agents":names.Contains(last)?last:"Local");win.Show();}
  static async Task<string> AskModel(int port,string model,string key,ChatTurn[] messages,string destination){
  var json=new JavaScriptSerializer();
  using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseProxy=port==0})){

@@ -319,18 +319,22 @@ function drawChat(){
  for(const b of modal.querySelectorAll('[data-action=ask],[data-action=newChat]'))b.disabled=!!pending
 }
 function tutor(mode){
- const modes=['Embed','API Key','Codex','Dot','Local']
+ const modes=['Embed','API Key','Codex','Agents','Local']
+ if(mode==='Dot')mode='Agents'
+ const agents=['ChatGPT Dots','Claude Duet','Grok Bot']
+ const agent=['1','2'].includes(localStorage.agent)?Number(localStorage.agent):0
+ const grok=mode==='Agents'&&agent===2
  if(!modes.includes(mode))mode='Local'
  localStorage.tutor=mode
- const web=mode==='Dot'||mode==='Embed',local=mode==='Local',api=mode==='API Key'
+ const web=mode==='Agents'||mode==='Embed',local=mode==='Local',api=mode==='API Key'
  const preset=providers.find(p=>p.id===localStorage.apiProvider)||providers[0]
  const modelPref=api?(preset.id==='openai'?'apiModel':preset.id+'Model'):localStorage.engine==='lm'?'lmModel':'ollamaModel'
  const lm=localStorage.engine==='lm'
  const urls=['https://chatgpt.com/','https://claude.ai/','https://gemini.google.com/']
  const custom=mode==='Embed'&&localStorage.site==='custom'
- chatURL=mode==='Dot'?'https://chatgpt.com/dots':custom?localStorage.customSite||'':web?urls[Number(localStorage.site)]||'':''
+ chatURL=mode==='Agents'?['https://chatgpt.com/dots','https://claude.ai/duet','agent:grok'][agent]:custom?localStorage.customSite||'':web?urls[Number(localStorage.site)]||'':''
  let html='<nav>'+modes.map(m=>btn(m,'mode:'+m,m===mode?'primary':'')).join('')+'</nav>'
- if(web)html+=mode==='Dot'?'<p>Choose your Dot, then paste your prompt.</p>':'<nav>'+urls.map((url,i)=>btn(new URL(url).host,'site:'+i,url===chatURL&&!custom?'primary':'')).join('')+btn('Custom site','site:custom',custom?'primary':'')+'</nav>'
+ if(web)html+=mode==='Agents'?'<nav>'+agents.map((name,i)=>btn(name,'agent:'+i,i===agent?'primary':'')).join('')+'</nav><p>'+(grok?'Install Grok Bot, sign in and set a primary Bot. Open a draft in an empty message box, then review and send. For more than 1,000 characters, copy and paste instead.':'Copy your prompt, then paste it into '+agents[agent]+'.')+'</p>':'<nav>'+urls.map((url,i)=>btn(new URL(url).host,'site:'+i,url===chatURL&&!custom?'primary':'')).join('')+btn('Custom site','site:custom',custom?'primary':'')+'</nav>'
  if(custom)html+=field('Website · Use a public HTTPS address without sign-in tokens','customSite',chatURL)
  if(!web)html+='<details '+(api&&!tutorKey||local&&lm&&!localStorage.lmModel?'open':'')+'><summary>Connection settings</summary>'
  if(local)html+='<p>Start your local server and enter the installed model ID.</p>'+btn('Ollama · 11434','engine:ollama',lm?'':'primary')+btn('LM Studio · 1234','engine:lm',lm?'primary':'')
@@ -343,7 +347,7 @@ function tutor(mode){
  if(mode==='Codex')html+='<p>Uses your signed-in Codex CLI in read-only mode. Run codex login first.</p>'
  if(!web)html+='</details><small>Clears on close · Last 12 exchanges included</small><div id="reply" role="log" aria-live="polite" tabindex="0"></div>'
  popup('Tutor',html+'<textarea rows="2" aria-label="Message" placeholder="'+(web?'Draft a prompt to copy':'Message · Shift + Enter for a new line')+'" id="question"></textarea><nav>'+
- (web?btn('Open embedded chat','chat','primary')+btn('Open externally','externalChat'):btn('Send','ask','primary'))+
+ (grok?btn('Open Grok draft','grokDraft','primary'):web?btn('Open embedded chat','chat','primary')+btn('Open externally','externalChat'):btn('Send','ask','primary'))+
  (c()?btn('Add activity','context'):'')+btn('Copy prompt','copyQuestion')+(web?'':btn('New chat','newChat'))+'</nav>')
  if(api){$('#secret').value=tutorKey;$('#secret').oninput=e=>tutorKey=e.target.value}
  if(api)$('#provider').onchange=e=>{tutorKey='';localStorage.apiProvider=e.target.value;tutor(mode)}
@@ -381,7 +385,8 @@ async function act(id){
  const on=!main.classList.contains('focused');focusState(on);return bright('fullscreen',on)}
  if(key==='tutor')return tutor(localStorage.tutor)
  if(key==='mode')return tutor(n)
- if(key==='site'||key==='engine'){localStorage[key]=n;return tutor(localStorage.tutor)}
+ if(key==='grokDraft')return bright('grokDraft',$('#question').value)
+ if(key==='agent'||key==='site'||key==='engine'){localStorage[key]=n;return tutor(localStorage.tutor)}
  if(key==='context'){
  activeChat.draft=$('#question').value+='\n'+c().title+' / '+l().title+'\n'+l().instructions+'\n'+(l().rubric||'')
  return $('#question').focus()
@@ -569,7 +574,7 @@ async function smokeTest(){
  await ready
  await act('brightness');look(0);if(!document.body.classList.contains('dark'))throw Error('Dark mode lost');await act('brightness');look(3);if(!document.body.classList.contains('light'))throw Error('Light mode lost');localStorage.removeItem('brightness');look(0)
  await act('tutor')
- for(const m of ['Embed','API Key','Codex','Dot','Local']){
+ for(const m of ['Embed','API Key','Codex','Agents','Local']){
  await act('mode:'+m)
  if(!$('#question'))throw Error('Tutor unavailable')
  }
@@ -583,6 +588,13 @@ async function smokeTest(){
  if(tutorKey||activeChat.turns.length||!$('[name=endpoint]'))throw Error('Provider isolation failed')
  tutorKey='test';$('[name=endpoint]').dispatchEvent(new Event('input'))
  if(tutorKey)throw Error('Endpoint retained key')
+ await act('mode:Dot')
+ if(chatURL!=='https://chatgpt.com/dots')throw Error('Dots migration failed')
+ await act('agent:1')
+ if(chatURL!=='https://claude.ai/duet')throw Error('Missing Duet')
+ activeChat.draft='private'
+ await act('agent:2')
+ if(activeChat.draft||!modal.textContent.includes('Open Grok draft'))throw Error('Agent isolation failed')
  await act('mode:Embed');await act('site:custom')
  if(!$('[name=customSite]'))throw Error('No custom site field')
  await act('close');await act('alerts');await act('close')
