@@ -130,10 +130,26 @@ partial class Brightstep {
  Button Choice(Panel p,string s,Action a,bool primary=false){
  var b=new Button{Content=s,Background=Raw(primary?"#006690":"#FFFFFF"),Foreground=Raw(primary?"#FFFFFF":"#12364E"),FontFamily=new FontFamily("Segoe UI"),FontSize=14,BorderBrush=Raw("#CEDCE2"),Padding=new Thickness(10,6,10,6),Margin=new Thickness(3),Cursor=Cursors.Hand};
  b.Click+=(o,e)=>Safe(a);p.Children.Add(b);return b;}
+ readonly System.Windows.Threading.DispatcherTimer writeDelay=new System.Windows.Threading.DispatcherTimer();
+ readonly System.Collections.Generic.Dictionary<TextBlock,TextBox> edits=new System.Collections.Generic.Dictionary<TextBlock,TextBox>();
+ DateTime dirtySince;
+ void TrackWrites(){
+ writeDelay.Tick+=(o,e)=>{writeDelay.Stop();try{FlushWriting();}catch(Exception ex){
+ foreach(var p in edits)p.Key.Text="Unsaved   ·   "+ex.Message;}};
+ Closing+=(o,e)=>{try{FlushWriting();}catch(Exception ex){
+ e.Cancel=MessageBox.Show(ex.Message+"\nClose and discard unsaved edits?","Brightstep",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes;}};
+ }
+ void FlushWriting(){if(edits.Count>0)Save();}
+ void SavedWriting(){
+ writeDelay.Stop();
+ foreach(var p in edits)p.Key.Text=Words(p.Value.Text)+"   ·   Saved on this device";
+ edits.Clear();}
  void SaveWriting(TextBlock status,TextBox box){
- status.Text="Saving…";
- try{Save();status.Text=Words(box.Text)+"   ·   Saved on this device";}
- catch(Exception ex){status.Text="Unsaved   ·   "+ex.Message;}}
+ if(edits.Count==0)dirtySince=DateTime.UtcNow;
+ edits[status]=box;status.Text="Saving…";
+ writeDelay.Stop();
+ writeDelay.Interval=TimeSpan.FromMilliseconds(Math.Max(1,Math.Min(350,2000-(DateTime.UtcNow-dirtySince).TotalMilliseconds)));
+ writeDelay.Start();}
  static string Words(string s){int count=System.Text.RegularExpressions.Regex.Matches(s??"",@"\S+").Count;return count+(count==1?" word":" words");}
 }
 

@@ -58,15 +58,51 @@ partial class Brightstep {
  Action<string> set=day=>{x.planned=day;Save();back();};
  Btn(row,"Save day",()=>set(Day(pick.SelectedDate.Value)),pink);
  Btn(row,"Clear",()=>set(""),"#EFEFF2",ink);Btn(row,"Cancel",back,"#EFEFF2",ink);}
+ static string Balance(long planned,long available){
+ long minutes=Math.Abs(planned-available);
+ return minutes==0?"Fits exactly":minutes+" min "+(planned>available?"over":"spare");}
+ int[] Availability(){
+ var days=Pref("availability").Split(',');
+ int n;
+ return days.Length==7&&days.All(x=>int.TryParse(x,out n)&&n>=0&&n<=1440)?days.Select(x=>int.Parse(x)).ToArray():null;}
+ void SetAvailability(DateTime start){
+ Start("Study time");
+ Label(page,"Available minutes each day, shared across courses. Enter 0 for a day off. This repeats every week and never moves activities.",16,Muted);
+ var previous=Availability();
+ var boxes=new TextBox[7];var days=Row(page);
+ for(int k=0;k<7;k++){
+ var p=Box(days,null,4);p.Width=88;
+ boxes[k]=Field(p,start.AddDays(k).ToString("ddd"),previous==null?"0":previous[k].ToString());}
+ var row=Row(page);
+ Btn(row,"Save minutes",()=>{
+ var values=boxes.Select(b=>b.Text.Trim()).ToArray();int n;
+ if(values.Any(x=>!int.TryParse(x,out n)||n<0||n>1440))throw new Exception("Use whole minutes between 0 and 1440 for each day.");
+ Pref("availability",String.Join(",",values));Week(start);},pink);
+ Btn(row,"Clear",()=>{Pref("availability","");Week(start);},"#EFEFF2",ink);
+ Btn(row,"Cancel",()=>Week(start),"#EFEFF2",ink);}
  void Week(DateTime date){
  var start=Monday(date);Start("My week");var row=Row(page);
  Btn(row,"← Study",Study,"#EFEFF2",ink);
  Btn(row,"‹ Previous",()=>Week(start.AddDays(-7)),"#EFEFF2",ink);
  Btn(row,"This week",()=>Week(DateTime.Today),pink);
  Btn(row,"Next ›",()=>Week(start.AddDays(7)),"#EFEFF2",ink);
- Label(page,"Choose a day for any unfinished activity. No deadlines or overdue alerts.",16,Muted,12);
+ var limits=Availability();
+ Btn(row,limits==null?"Set study time":"Edit study time",()=>SetAvailability(start),"#EFEFF2",ink);
  var all=db.courses.SelectMany(c=>c.lessons.Select(l=>new{c,l})).ToList();
  var available=all.Where(x=>!x.l.done).ToList();
+ var load=new long[7];
+ for(int i=0;i<7;i++){string key=Day(start.AddDays(i));load[i]=available.Where(t=>t.l.planned==key).Sum(t=>(long)t.l.minutes);}
+ int unplanned=available.Count(t=>String.IsNullOrEmpty(t.l.planned));
+ string summary=load.Sum()+" min unfinished this week";
+ if(limits!=null){
+ for(int i=0;i<7;i++){
+ var day=start.AddDays(i);
+ long used=all.Where(t=>t.l.done&&t.l.planned==Day(day)).Sum(t=>(long)t.l.minutes);
+ limits[i]=day<DateTime.Today?0:(int)Math.Max(0L,limits[i]-used);}
+ int over=load.Where((m,k)=>m>limits[k]).Count();
+ summary+="   ·   "+Balance(load.Sum(),limits.Sum())+(over>0?"   ·   Over budget on "+over+(over==1?" day":" days"):"");}
+ Label(page,summary,18,ink,14);
+ Label(page,unplanned+" unscheduled across all courses. Past days have no time left. Completed activities use their planned minutes.",15,Muted,5);
  if(available.Count>0){
  var pick=Pick(page,available.Select(t=>t.c.title+"  /  "+t.l.title),0);
  var days=Row(page,8);
@@ -74,7 +110,7 @@ partial class Brightstep {
  Btn(days,day.ToString("ddd d"),()=>{available[pick.SelectedIndex].l.planned=Day(day);Save();Week(day);},"#EFEFF2",ink,14);}}
  for(int i=0;i<7;i++){
  var day=start.AddDays(i);var items=all.Where(t=>t.l.planned==Day(day)).ToList();
- Label(page,day.ToString("dddd, d MMM")+"   ·   "+items.Sum(t=>(long)t.l.minutes)+" min",19,day==DateTime.Today?pink:ink,14);
+ Label(page,day.ToString("dddd, d MMM")+"   ·   "+load[i]+" min left"+(limits==null?"":"   ·   "+Balance(load[i],limits[i])),19,day==DateTime.Today?pink:ink,14);
  foreach(var t in items){
  var line=Row(page,6);
  Btn(line,(t.l.done?"✓  ":"")+t.c.title+" / "+t.l.title,()=>{db.current=db.courses.IndexOf(t.c);db.step=t.c.lessons.IndexOf(t.l);Save();FocusView();},"#EFEFF2",ink);

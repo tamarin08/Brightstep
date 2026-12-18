@@ -55,13 +55,30 @@ function theme(i){
  localStorage.theme=themes[i]||'metro'
  look(i)
 }
+let writeDelay,dirtySince=0,writes=0
+function queueEdit(){
+ if(!dirtySince)dirtySince=Date.now()
+ clearTimeout(writeDelay)
+ const status=$('#saved')
+ if(status)status.textContent='Saving…'
+ writeDelay=setTimeout(()=>save().catch(error),Math.min(350,Math.max(0,2000+dirtySince-Date.now())))
+}
 function save(force=false){
+ clearTimeout(writeDelay);dirtySince=0
+ writes++
  if(c())c().resume=db.step
  const state=structuredClone(db)
  pending=pending.then(async()=>{if(issue)throw issue;rev=await bright('save',{db:state,rev,force})}).catch(e=>{
- issue=e;$('#warning').textContent='Save failed. Copy unsaved work before reopening. '+e.message;throw e})
+ issue=e;$('#warning').textContent='Save failed. Copy unsaved work before reopening. '+e.message;throw e}).finally(()=>{writes--;if(!writes&&!dirtySince&&!issue&&$('#saved'))$('#saved').textContent='Saved on this device'})
  return pending
 }
+window.addEventListener('beforeunload',e=>{
+ if(issue){if(!confirm('Discard unsaved changes and close?'))e.returnValue=false;return}
+ if(!dirtySince&&!writes)return
+ e.returnValue=false
+ if(dirtySince)save()
+ pending.then(()=>{if(!dirtySince&&!writes)window.close()}).catch(error)
+})
 function focusState(on){
  main.classList.toggle('focused',on)
  const b=main.querySelector('[data-action=fullscreen]')
@@ -88,12 +105,27 @@ function library(){
  <small>0${i+1} &nbsp; / &nbsp; ${count(x)} of ${x.lessons.length} complete</small><b>${esc(x.title)}</b>
  <span>${esc(x.lessons[next(x)]?.title||'Complete ✓')}</span>${progress(x)}</button>`).join('')}</div>`)
 }
+function readiness(x){
+ const units=new Map(),issues=[]
+ x.lessons.forEach((a,i)=>{
+ const unit=a.unit.trim()||'Activities',missing=[]
+ const task=['quiz','assignment','project'].includes(a.type)
+ units.set(unit,units.get(unit)||task||a.type==='review'||!!a.rubric.trim())
+ if(!a.instructions.trim())missing.push('no instructions')
+ if(a.type==='reading'&&!a.url.trim()&&!a.links.length&&!a.attachments.length)missing.push('no linked reading or PDF')
+ if(task&&!a.rubric.trim())missing.push('no self-check')
+ if(missing.length)issues.push('<p>'+(i+1)+'. '+esc(a.title)+' · '+missing.join(' · ')+'</p>')
+ })
+ const gaps=[...units.keys()].filter(u=>!units.get(u))
+ return '<details><summary>Course check · '+issues.length+' flagged · '+(units.size-gaps.length)+'/'+units.size+' units with practice</summary><small>Suggestions only. Inline readings are fine. Links and academic accuracy have not been verified.</small>'+
+ (gaps.length?'<p>No practice or self-check · '+esc(gaps.join(', '))+'</p>':'')+issues.join('')+'</details>'
+}
 function outline(x,incoming=false){
  let unit
  const minutes=x.lessons.reduce((s,y)=>s+y.minutes,0)
  const controls=incoming?btn('Add course','enroll','primary')+btn('Edit first','revise')+btn('Cancel','close'):
  btn('← Today','home')+btn('Edit course','edit')+btn('Update from file','update')+btn('Save HTML','html','primary')+btn('Share & export','export')
- const body='<nav>'+controls+'</nav><article><h2>'+esc(x.title)+'</h2><small>'+x.lessons.length+' activities · '+minutes+' min · '+count(x)+' complete</small><p>'+esc(x.overview)+'</p></article>'+
+ const body='<nav>'+controls+'</nav><article><h2>'+esc(x.title)+'</h2><small>'+x.lessons.length+' activities · '+minutes+' min · '+count(x)+' complete</small><p>'+esc(x.overview)+'</p>'+readiness(x)+'</article>'+
  x.lessons.map((y,j)=>{
  const u=y.unit.trim()||'Activities',heading=unit===u?'':'<h2>'+esc(u)+'</h2>'
  unit=u
@@ -152,11 +184,11 @@ function notebook(){
  field('Steps · one per line, use [x] for finished','steps',(a.steps||[]).join('\n'),true)+
  '<div id="marks"></div>'+btn('Done','close','primary'))
  const pad=$('[name=pad]'),lines=$('[name=steps]')
- pad.oninput=()=>{db.scratch=pad.value;save().catch(error)}
+ pad.oninput=()=>{db.scratch=pad.value;queueEdit()}
  function show(){
  $('#marks').innerHTML=(a.steps||[]).map((line,i)=>line.trim()?'<label><input type="checkbox" data-step="'+i+'" '+(line.startsWith('[x] ')?'checked':'')+'> '+esc(line.replace(/^\[x\] /,''))+'</label>':'').join('')
  }
- lines.oninput=()=>{a.steps=lines.value.split('\n');show();save().catch(error)}
+ lines.oninput=()=>{a.steps=lines.value.split('\n');show();queueEdit()}
  $('#marks').onchange=e=>{const i=Number(e.target.dataset.step);a.steps[i]=(e.target.checked?'[x] ':'')+a.steps[i].replace(/^\[x\] /,'');lines.value=a.steps.join('\n');save().catch(error)}
  show()
 }
@@ -171,9 +203,7 @@ function focusView(){
  focusState(main.classList.contains('focused'))
  for(const el of main.querySelectorAll('textarea'))el.oninput=()=>{
  a[el.name]=el.value
- $('#saved').textContent='Saving…'
- const current=save()
- current.then(()=>{if(current===pending&&$('#saved'))$('#saved').textContent='Saved on this device'}).catch(error)
+ queueEdit()
  }
 }
 let draft,index,replace,origin,bookmark,undo=[],outlineText='',bulk=false
@@ -267,18 +297,42 @@ const fresh=()=>({title:'',lessons:[{title:'',type:'lesson',minutes:10}]})
 let anchor,versions=[],proposal
 function dateKey(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function weekOnDate(date){anchor=new Date(date+"T12:00:00");return week(0,true)}
+function balance(planned,available){
+ return planned===available?'Fits exactly':Math.abs(planned-available)+' min '+(planned>available?'over':'spare')
+}
+function availability(){
+ const limits=(localStorage.availability||'').split(',').map(Number)
+ return limits.length===7&&limits.every(n=>Number.isInteger(n)&&n>=0&&n<=1440)?limits:null
+}
+function editAvailability(){
+ const limits=availability()
+ popup('Study time','<p>Available minutes each day, shared across courses. Enter 0 for a day off. This repeats every week and never moves activities.</p><nav>'+
+ Array.from({length:7},(_,i)=>{
+ const d=new Date(anchor);d.setDate(d.getDate()+i)
+ return '<label>'+d.toLocaleDateString(undefined,{weekday:'short'})+'<input class="budget" type="number" min="0" max="1440" value="'+(limits?.[i]||0)+'"></label>'
+ }).join('')+'</nav><nav>'+btn('Save minutes','saveLimits','primary')+btn('Clear','clearLimits')+btn('Cancel','cancelLimits')+'</nav>')
+}
 function week(offset=0,reuse=false){
  if(!offset&&!reuse)anchor=new Date()
  anchor.setHours(12,0,0,0);anchor.setDate(anchor.getDate()-(anchor.getDay()+6)%7+offset*7)
  const all=db.courses.flatMap((x,j)=>x.lessons.map((a,k)=>({a,j,k,title:x.title+' / '+a.title})))
  const candidates=all.filter(t=>!t.a.done)
  const days=Array.from({length:7},(_,i)=>{const d=new Date(anchor);d.setDate(d.getDate()+i);return d})
- const schedule=days.map(day=>{
+ const limits=availability()
+ const load=days.map(d=>candidates.filter(t=>t.a.planned===dateKey(d)).reduce((n,t)=>n+t.a.minutes,0))
+ const total=load.reduce((a,b)=>a+b,0)
+ if(limits)days.forEach((day,i)=>{
+ const used=all.filter(t=>t.a.done&&t.a.planned===dateKey(day)).reduce((sum,t)=>sum+t.a.minutes,0)
+ limits[i]=dateKey(day)<dateKey(new Date())?0:Math.max(0,limits[i]-used)
+ })
+ const over=limits?load.filter((m,i)=>m>limits[i]).length:0
+ const summary=total+' min unfinished this week'+(limits?' · '+balance(total,limits.reduce((a,b)=>a+b,0)):'')+(over?' · Over budget on '+over+(over===1?' day':' days'):'')
+ const schedule=days.map((day,i)=>{
  const rows=all.filter(t=>t.a.planned===dateKey(day))
- return '<h3>'+day.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})+' · '+rows.reduce((s,t)=>s+t.a.minutes,0)+' min</h3>'+
+ return '<h3>'+day.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'})+' · '+load[i]+' min left'+(limits?' · '+balance(load[i],limits[i]):'')+'</h3>'+
  rows.map(t=>'<nav>'+btn((t.a.done?'✓ ':'')+t.title,'choose:'+t.j+':'+t.k)+btn('Move or clear','schedule:'+t.j+':'+t.k)+'</nav>').join('')
  }).join('')
- popup('My week','<nav>'+btn('‹ Previous','week:-1')+btn('This week','week:0','primary')+btn('Next ›','week:1')+'</nav><p>Pick an unfinished activity and a day. No deadlines or overdue alerts.</p>'+
+ popup('My week','<nav>'+btn('‹ Previous','week:-1')+btn('This week','week:0','primary')+btn('Next ›','week:1')+btn(limits?'Edit study time':'Set study time','limits')+'</nav><p>'+summary+'</p><small>'+candidates.filter(t=>!t.a.planned).length+' unscheduled across all courses. Past days have no time left. Completed activities use their planned minutes.</small>'+
  (candidates.length?'<select aria-label="Activity" id="planItem">'+candidates.map(t=>'<option value="'+t.j+':'+t.k+'">'+esc(t.title)+'</option>').join('')+'</select><nav>'+days.map(d=>btn(d.toLocaleDateString(undefined,{weekday:'short',day:'numeric'}),'assign:'+dateKey(d))).join('')+'</nav>':'')+schedule)
  modal.scrollTop=0
 }
@@ -374,6 +428,7 @@ function checkPlan(){
 }
 setInterval(checkPlan,30000)
 async function act(id){
+ if(dirtySince)await save()
  const [key,n]=id.split(':'),i=Number(n)
 
  if(key==='brightness'){localStorage.brightness=document.body.classList.contains('dark')?'light':'dark';return updateBrightness()}
@@ -444,6 +499,14 @@ if(key==='close')return modal.close()
  if(key==='copy'){await navigator.clipboard.writeText(info.guide);modal.querySelector('footer').textContent='Copied';return}
  await pending
  switch(key){
+ case 'limits':return editAvailability()
+ case 'saveLimits':{
+ const fields=[...modal.querySelectorAll('.budget')]
+ if(fields.length!==7||fields.some(f=>!f.value||!f.checkValidity()))throw Error('Use whole minutes between 0 and 1440 for each day.')
+ localStorage.availability=fields.map(f=>f.valueAsNumber).join(',')
+ return week(0,true)}
+ case 'cancelLimits':return week(0,true)
+ case 'clearLimits':localStorage.removeItem('availability');return week(0,true)
  case 'update':
  popup('Update course','<p>Use a revised export with the same activity IDs.</p><input type="file" id="revision" accept=".brightstep,.json">')
  $('#revision').onchange=e=>{if(e.target.files[0])updateFile(e.target.files[0]).catch(error)};return
@@ -567,7 +630,20 @@ const ready=(async()=>{
  if(localStorage.theme==='album')await photo('restore').catch(e=>{theme(0);error(e)});info=await bright('init')
  providers=await bright('providers')
  ;({db,rev}=await bright('load'));db.courses.length?home():library()
- setInterval(async()=>{if(issue||modal.open||view==='focus')return;const before=rev,state=await bright('load');if(!modal.open&&view!=='focus'&&before===rev&&rev!==state.rev){db=state.db;rev=state.rev;view==='library'?library():home()}},2500)
+ let stamp,checking=false,checks=0
+ const idle=()=>!issue&&!dirtySince&&!writes&&!modal.open&&view!=='focus'
+ setInterval(async()=>{
+ if(checking||!idle())return
+ checking=true
+ try{
+ const before=rev,next=await bright('stamp')
+ if(next===stamp&&++checks%12!==0)return
+ const state=await bright('load')
+ if(!idle()||before!==rev)return
+ stamp=next
+ if(rev!==state.rev){db=state.db;rev=state.rev;view==='library'?library():home()}
+ }catch(e){error(e)}finally{checking=false}
+ },2500)
 })()
 ready.catch(e=>main.textContent=e.message)
 async function smokeTest(){
@@ -603,8 +679,19 @@ async function smokeTest(){
  if(draft.lessons[1].unit!=='Test'||draft.lessons.length!==2)throw Error('Bulk creation failed')
  await act('close');await act('resumeDraft');if(draft.lessons[0].title!=='Second')throw Error('Recovery failed')
  localStorage.removeItem('studio');modal.close()
- await act('demo');await act('commit');await act('archive:0');await act('bring:0');await act('week');await act('assign:2026-12-14');if(l().planned!=='2026-12-14')throw Error('Planning failed');await act('close');await act('versions');await act('close');await act('syllabus');if(!main.querySelector('article'))throw Error('Syllabus failed');await act('focus');focusState(true);if(!main.classList.contains('focused'))throw Error('Focus failed');focusState(false)
- const work=$('[name=work]');work.value='saved';work.dispatchEvent(new Event('input'));await pending
+ await act('demo');await act('commit');await act('archive:0');await act('bring:0');await act('week');await act('assign:2026-12-14');if(l().planned!=='2026-12-14')throw Error('Planning failed')
+ await act('limits')
+ if(modal.querySelectorAll('.budget').length!==7)throw Error('Missing time fields')
+ await act('saveLimits')
+ if(!modal.textContent.includes('min over')||balance(25,45)!=='20 min spare')throw Error('Capacity failed')
+ await act('clearLimits')
+ if(availability()!==null)throw Error('Limits not cleared')
+ await act('close');await act('versions');await act('close');await act('syllabus');if(!main.querySelector('article details')||!readiness({lessons:[{...l(),type:'reading',links:[],attachments:[],url:''}]}).includes('no linked reading'))throw Error('Syllabus failed');await act('focus');focusState(true);if(!main.classList.contains('focused'))throw Error('Focus failed');focusState(false)
+ const work=$('[name=work]');const beforeTyping=pending
+ for(let i=0;i<40;i++){work.value='saved';work.dispatchEvent(new Event('input'))}
+ if(beforeTyping!==pending||!dirtySince)throw Error('Typing was not batched')
+ await new Promise(resolve=>setTimeout(resolve,500));await pending
+ if(dirtySince||beforeTyping===pending)throw Error('Autosave did not run')
  await act('tools');$('[name=steps]').value='Step 1';$('[name=steps]').oninput();await act('close');await act('tasks');await act('one');await act('toggle:0');await act('grade:0');$('[name=score]').value='86';await act('record:0')
  for(let i=0;i<7;i++){await act('themes');await act('preview:'+i);await act('apply');library();home()}
  theme(1);await act('photos');await act('photo:1');await $('#wall').decode();const x=(await bright('load')).db.courses[0].lessons[0]

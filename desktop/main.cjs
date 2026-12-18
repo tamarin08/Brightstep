@@ -79,6 +79,7 @@ async function wallpaper(cmd){
  const r=await dialog.showOpenDialog(win,{properties:['openFile'],filters:[{name:'Backup',extensions:['json']}]})
  if(!r.canceled)return core.normalize(core.assets.library(JSON.parse(fs.readFileSync(r.filePaths[0],'utf8').replace(/^\uFEFF/,'')),core.assets.unpack))
  },
+ stamp:()=>{try{const f=fs.statSync(path.join(core.root,'library.json'));return [f.size,f.mtimeMs,f.ino].join('/')}catch{return ''}},
  load:()=>{const db=core.load();return {db,rev:core.revision(db)}},
  init:()=>({credits:fs.readFileSync(path.join(__dirname,'album','CREDITS.txt'),'utf8'),types:core.types,guide:core.guide(),demo:core.example()}),
  save:({db,rev,force})=>core.save(db,rev,force),

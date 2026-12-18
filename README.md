@@ -30,6 +30,12 @@ One unfinished draft is kept locally, separately from the library. **Resume draf
 
 ## Course exchange
 
+**Syllabus → Course check** flags missing instructions, readings without a link or PDF, and assignments, projects or quizzes without self-checks. It counts units with practice and lists those without it. These suggestions also appear before import. They do not check web availability or grade course quality.
+
+**Week → Set study time** stores your recurring minutes for each weekday on this device. Today's and future days' capacity is reduced by the estimates of completed activities planned for those days. Past days have no remaining time. The balance includes unfinished work scheduled in the selected week across active courses. Unscheduled activities are counted separately. Nothing is moved automatically.
+
+Writing in Focus and Study tools saves after 350 ms of inactivity or about two seconds of continuous typing. Navigation and normal close flush edits. Wait for the saved indicator before forcibly stopping the application.
+
 Open **Today → Syllabus** to read the overview, time estimate and activities in order. **Edit course** changes the overview and lessons. **Save HTML** produces a standalone, printable document.
 
 ![Syllabus](syllabus.png)

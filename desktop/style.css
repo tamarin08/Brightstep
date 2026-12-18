@@ -123,11 +123,28 @@ body.aqua.dark .card:after{background:#092c3d99}
 body:is(.aqua,.aero).dark dialog{background:#102f48}
 body.terminal.light{--bg:#f0faf3;--ink:#153b25;--accent:#09613b;--panel:#d7efdf;--active:white;--edge:#8abb99}
 body.terminal.light small{color:#52542a}
-body.afterglow.light{--bg:linear-gradient(#f9e9ff,#ffdcc1);--panel:#fff4ee;--ink:#39213f;--accent:#963767;--active:white}
-body.afterglow.light .card{background:linear-gradient(90deg,#fff9f5bf,transparent),radial-gradient(circle at 88% 24%,#fff8ce 0 12px,transparent 13px),linear-gradient(165deg,#f4e3ff,#ffd1ae 72%,#f4bdc2 72%,#d9a4c5 83%,#bf91bc 83%);color:var(--ink)}body.afterglow.light .card small{background:#fff8f4ed;color:#492543;padding:5px 8px;border-radius:7px}body.afterglow.light header strong:before{background:#963767}
+body.afterglow.light{
+ --bg:radial-gradient(circle at 80% 24%,#fffacc 0,#ffba70 8vmin,transparent calc(8vmin + 1px)),
+ radial-gradient(ellipse 75% 50% at 85% 138%,#9977ad 99%,transparent 100%),
+ radial-gradient(ellipse 77% 50% at 16% 128%,#bf8abb 99%,transparent 100%),
+ radial-gradient(ellipse 89% 55% at 81% 120%,#e39bbb 99%,transparent 100%),
+ radial-gradient(ellipse 76% 50% at 10% 109%,#f4b4ac 99%,transparent 100%),
+ linear-gradient(#d9d3f8,#ffd8b8 57%,#f5a6a2);
+ background-attachment:fixed; --edge:#78275530;--panel:#fff4ee;--ink:#39213f;--accent:#963767;--active:white}
+body.afterglow.light .card{background:linear-gradient(90deg,#fff9f5bf,transparent),radial-gradient(circle at 88% 24%,#fff8ce 0 12px,transparent 13px),linear-gradient(165deg,#f4e3ff,#ffd1ae 72%,#f4bdc2 72%,#d9a4c5 83%,#bf91bc 83%);color:var(--ink)}body.afterglow.light .card small{color:#492543}
+body.afterglow.light .card span{background:#fff8f4ed;padding:4px 8px;border-radius:7px}
+.afterglow .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr))}
+.afterglow .card{min-width:0;grid-template-columns:minmax(0,1fr)}
+.afterglow .card small{padding-right:15%}
+.afterglow :is(input,textarea,select,button,article){max-width:100%;min-width:0}
+body.afterglow h1{font-size:clamp(32px,5vw,42px)}
+body.afterglow.light dialog{background:#fff7f3;color:#39213f}
+body.afterglow.light header strong:before{background:#963767}
 body.album.light{--bg:#fffcf7;--panel:#fffaf5be;--ink:#27201c;--accent:#854910;--active:white;--edge:#a69d9090}
 body.album.light main{background:#fffcf7c9}
 body.album.light :is(.card,dialog,select){background:var(--panel);color:var(--ink)}
 body.dark{color-scheme:dark}body.light{color-scheme:light}
 body:is(.dark,.light) button.primary{background:var(--accent);color:var(--active)}
 body.dark.metro header strong:before{background:var(--accent)}
+
+input.budget{width:5.7em;padding:8px}details summary{cursor:pointer;overflow-wrap:anywhere}

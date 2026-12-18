@@ -54,6 +54,12 @@ partial class Brightstep {
  if(answer==MessageBoxResult.Cancel)return;files=answer==MessageBoxResult.Yes;}
  var data=mode=="html"?Html(course,files):Package(course,files,personal);
  File.WriteAllText(d.FileName,data);Notice("Saved "+Path.GetFileName(d.FileName));}
+ static string Readiness(Lesson l){
+ var gaps=new System.Collections.Generic.List<string>();
+ if(String.IsNullOrWhiteSpace(l.instructions))gaps.Add("no instructions");
+ if(l.type=="reading"&&String.IsNullOrWhiteSpace(l.url)&&l.links.Count==0&&l.attachments.Count==0)gaps.Add("no linked reading or PDF");
+ if(new[]{"assignment","project","quiz"}.Contains(l.type)&&String.IsNullOrWhiteSpace(l.rubric))gaps.Add("no self-check");
+ return String.Join(" · ",gaps);}
  void Syllabus(){Outline(course,false);}
  void Outline(Course c,bool incoming){
  Start(incoming?"Review course":"Syllabus");
@@ -71,6 +77,16 @@ partial class Brightstep {
  Label(page,c.title,30,ink,16);
  Label(page,Stats(c)+"  ·  "+c.lessons.Count(l=>l.done)+" complete",16,Muted,6);
  if(!String.IsNullOrWhiteSpace(c.overview))Label(page,c.overview,18,ink,12);
+ var gaps=c.lessons.Select(Readiness).ToArray();
+ var units=c.lessons.GroupBy(Module).ToList();
+ var uncheckedUnits=units.Where(group=>!group.Any(a=>a.type=="quiz"||a.type=="assignment"||a.type=="project"||a.type=="review"||!String.IsNullOrWhiteSpace(a.rubric))).Select(g=>g.Key).ToList();
+ var hints=new StackPanel();int flagged=gaps.Count(g=>g.Length>0);
+
+ var disclosure=new Expander{Header=new TextBlock{Text="Course check   ·   "+flagged+" flagged   ·   "+(units.Count-uncheckedUnits.Count)+"/"+units.Count+" units with practice",TextWrapping=TextWrapping.Wrap,Foreground=Paint(ink)},Foreground=Paint(ink),FontSize=15,Content=hints,Margin=Gap(12)};
+ page.Children.Add(disclosure);
+ Label(hints,"Suggestions only. Inline readings are fine. Links and academic accuracy have not been verified.",14,Muted,5);
+ if(uncheckedUnits.Count>0)Label(hints,"No practice or self-check   ·   "+String.Join(", ",uncheckedUnits),15,ink,6);
+ for(int j=0;j<gaps.Length;j++)if(gaps[j]!="")Label(hints,(j+1)+". "+c.lessons[j].title+"   ·   "+gaps[j],15,ink,5);
  string unit=null;int i=0;
  foreach(var l in c.lessons){
  if(unit!=Module(l)){unit=Module(l);Label(page,unit,24,pink,22);}
